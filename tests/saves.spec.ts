@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { open, ready } from './open'
+import { GAME, open, ready } from './open'
 
 const state = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify((window as any).senha.S)))
 const save = (page: Page, value: string) => page.addInitScript(v => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; localStorage.senha = v } }, value)
@@ -101,7 +101,7 @@ test('plastic: the sign font arrives while the house is worn', async ({ page }) 
     await route.fulfill({ contentType: 'text/css', body: '@font-face { font-family: Caprasimo; src: local("Courier New") }' })
   })
   await save(page, JSON.stringify({ ...game, look: 'classic' }))
-  await page.goto(new URL('../index.html', import.meta.url).href, { waitUntil: 'commit' })
+  await page.goto(GAME, { waitUntil: 'commit' })
   await expect(page.locator('.lid canvas')).toBeVisible()
   const [before] = (await plastic(page)).filter(p => p.startsWith('lid'))
   await wear(page, 'house')

@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
-const GAME = new URL('../index.html', import.meta.url).href
+/** The built page, the one that goes online. */
+export const GAME = new URL('../dist/index.html', import.meta.url).href
 
 /** Opens the game and waits for its fonts. Page errors are collected in the returned list. */
 export async function open(page: Page) {

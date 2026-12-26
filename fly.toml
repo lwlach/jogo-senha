@@ -1,4 +1,4 @@
-# Live at https://jogo-senha.fly.dev. To update it: fly deploy
+# Live at https://jogo-senha.fly.dev. To update it: npm run deploy, which tests first
 app = "jogo-senha"
 primary_region = "gru" # São Paulo
 

@@ -3,9 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "playwright test"
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vite build && playwright test",
+    "deploy": "npm test && fly deploy --ha=false"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.1"
+    "@playwright/test": "1.66.1",
+    "vite": "8.4.6"
   }
 }

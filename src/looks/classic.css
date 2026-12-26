@@ -1,0 +1,143 @@
+/* ---- the classic look: a moulded plastic board on a sunny table. Its plastic is painted once by CLASSIC below */
+:root {
+  --cream: #fff3dc; --lip: #e2cba4; --ink: #0a2463; --wine: #4a1c0c; --wine2: #4a1c0c; --teal: #0a7f43;
+  --red: #d63820; --red2: #a82409; --sign: Caprasimo, "Cooper Black", Georgia, serif;
+}
+html { background: #ffae12 }
+body {
+  --gap: 8px;
+  display: grid; gap: var(--gap); grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  font: 500 16px/1.35 Outfit, system-ui, sans-serif; color: var(--wine);
+  /* the table, with sunlight through a window; sun() bakes the same light into the plastic */
+  background: linear-gradient(120deg, #d9560033 17%, #d9560000 18.5% 40%, #d9560033 41.5% 44.5%, #d9560000 46% 69%, #d9560033 70.5%),
+    radial-gradient(130% 100% at 10% 0, #ffcf2e, #ffb210 45%, #fb9200) #ffae12;
+}
+.scene, .sun, .num, .pick b { display: none }
+h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px }
+canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: inherit }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.note { flex: 1; text-align: center; font: 400 17px/1.1 var(--sign); text-wrap: balance }
+.btn { isolation: isolate; min-width: 44px; height: 44px; padding: 0 16px; border-radius: 22px; font: 400 18px/1 var(--sign); box-shadow: 3px 5px 8px #a8480080; transition: transform .12s }
+button:active:enabled { transform: translateY(2px) scale(.98) }
+
+/* --p: distance between tries, --o: distance between holes, --d: room for one peg */
+.classic { container-type: size; display: grid; place-items: center }
+.board {
+  --pw: calc(.46 * var(--pc) + .34); /* width of the pin panel, in pegs */
+  --a: calc(100cqw / (var(--n) + var(--pw) + .86)); --b: calc(100cqh / (var(--t) + 2.05));
+  --o: min(var(--a), 1.4 * var(--b)); --p: min(var(--b), 1.28 * var(--a)); --d: min(var(--o), var(--p));
+  position: relative; isolation: isolate; display: flex; flex-direction: column; gap: calc(.15 * var(--d)); padding: calc(.32 * var(--d));
+  border-radius: calc(.5 * var(--d)); box-shadow: 2px 3px 4px #8a380099, 10px 16px 22px #a0420070, 22px 34px 50px #b04c0050;
+}
+.rows { position: relative; display: flex; flex-direction: column-reverse }
+.floor { display: flex }
+.win { position: relative; width: var(--o); height: var(--p) }
+.win:enabled { z-index: 1 }
+.win:enabled::before { content: ""; position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; min-width: 40px; min-height: 44px; translate: -50% -50% } /* touch area, larger than the drawn hole */
+.win.next::after { content: ""; position: absolute; inset: 0; margin: auto; width: calc(.78 * var(--d)); aspect-ratio: 1; border-radius: 50%; border: max(3px, .045 * var(--d)) solid var(--red); animation: here .7s infinite alternate ease-in-out }
+@keyframes here { to { transform: scale(.88) } }
+.room { position: absolute; inset: 0; pointer-events: none }
+.ch { position: absolute; left: 50%; top: 50%; width: calc(1.34 * var(--d)); aspect-ratio: 1; translate: -50% -50%; background: center/contain no-repeat; pointer-events: none; animation: land .32s cubic-bezier(.3, 1.5, .6, 1) }
+@keyframes land { from { transform: translateY(-40%) scale(1.5); opacity: 0 } 60% { transform: scale(.93); opacity: 1 } }
+
+.plate { margin-left: calc(.2 * var(--d)) }
+.pins { display: grid; place-content: center; grid-template-columns: repeat(var(--c), calc(.46 * var(--d))); grid-auto-rows: calc(.44 * var(--d)) }
+.rows .pins { width: calc(var(--pw) * var(--d)); height: var(--p) }
+.pins i { position: relative }
+.pins :is(.b, .w)::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(.56 * var(--d)); aspect-ratio: 1; translate: -50% -50%; background: center/contain no-repeat; animation: land .32s calc(var(--i) * .12s + .1s) cubic-bezier(.3, 1.5, .6, 1) backwards }
+/* the clip that marks the current try, docked to the pin panel */
+.clip { --r: calc(.36 * var(--d)); position: absolute; left: 0; bottom: 0; width: calc(var(--n) * var(--o) + .24 * var(--d)); height: var(--p); border-radius: var(--r) 0 0 var(--r); pointer-events: none;
+  border: max(4px, .06 * var(--d)) solid; border-color: #ff6238 #e93d1c #c92c0a #f4502a; border-right: 0; box-shadow: 1px 3px 3px #6b250070, inset 2px 3px 3px #6b250060; transform: translateY(calc(var(--at) * var(--p) * -1)); transition: transform .35s .1s cubic-bezier(.3, 1.4, .5, 1) }
+[data-phase=set] .clip { visibility: hidden }
+
+.top { position: relative; height: calc(1.16 * var(--p)); align-items: center }
+.top .plate { position: absolute; inset: calc(-.1 * var(--d)); margin: 0; perspective: 900px; pointer-events: none }
+.lid { height: 100%; position: relative; border-radius: calc(.3 * var(--d)); isolation: isolate; box-shadow: 2px 4px 7px #6b250080; transform-origin: 50% 0; transition: transform .8s cubic-bezier(.5, 0, .3, 1); backface-visibility: hidden }
+.open .lid { transform: rotateX(100deg); transition-delay: .7s }
+[data-phase=set] .lid { transition-delay: 0s }
+[data-phase=won] .top .ch { animation: hop .5s calc(1.3s + var(--i) * .09s) backwards }
+@keyframes hop { 40% { transform: translateY(-22%) scale(1.12) } }
+
+footer { display: grid; gap: var(--gap) }
+.tray, .end > span { position: relative; isolation: isolate; border-radius: 26px; box-shadow: 2px 3px 4px #8a380080, 8px 12px 18px #a0420070 }
+.tray { --d: clamp(44px, 7.4vh, 58px); display: grid; grid-template-columns: repeat(var(--k), 1fr); padding: 4px 8px }
+.pick { position: relative; min-width: 44px; min-height: calc(var(--d) + 6px); border-radius: 22px }
+.pick .ch { animation: none; transition: transform .12s }
+.pick[aria-disabled=true] .ch { opacity: .25 }
+.check, .again { height: clamp(46px, 6.6vh, 56px); border-radius: 28px; font-size: 24px; color: #fff; text-shadow: 0 -1px 0 #8a1c04 }
+.check:disabled { color: #6b1f05; text-shadow: none }
+.check:disabled canvas { opacity: .5 }
+.end { display: contents }
+.end > * { animation: rise .3s .9s backwards }
+.end > span { display: grid; place-items: center; min-height: calc(clamp(44px, 7.4vh, 58px) + 14px); padding: 4px 12px; text-align: center; font: 400 22px/1.15 var(--sign); text-wrap: balance }
+
+[data-phase=lost] .end > span { font-size: clamp(17px, 2.1vh, 20px) }
+.was .ch { width: 134%; animation: none }
+
+/* nearly square: the tray stands beside the board */
+@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 6/5) {
+  body { --gap: 16px; padding: 16px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 150px }
+  header { grid-column: 1 / -1 }
+  footer { align-content: center }
+  .tray { --d: min(98px, 11.6vh); grid-template-columns: 1fr; padding: 12px }
+  .check, .again { height: 72px; border-radius: 30px; padding: 0 8px; white-space: normal }
+  .end > span { min-height: 160px; font-size: 19px }
+}
+@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 6/5) and (max-height: 700px) {
+  .tray { --d: 44px; grid-template-columns: 1fr 1fr; padding: 4px 8px }
+  .check, .again { height: 48px; font-size: 20px }
+  .end > span { min-height: 100px }
+}
+/* wide: the board lies on its side */
+@media (min-aspect-ratio: 6/5) {
+  body { padding: 14px 20px }
+  .board { --pw: calc(.44 * var(--pc) + .34); --a: calc(100cqh / (var(--n) + var(--pw) + .86)); --b: calc(100cqw / (var(--t) + 2.05)); --o: min(var(--a), 1.2 * var(--b)); --p: min(var(--b), 1.4 * var(--a)); flex-direction: row-reverse }
+  .rows { flex-direction: row }
+  .floor { flex-direction: column }
+  .win { width: var(--p); height: var(--o) }
+  .plate { margin: calc(.2 * var(--d)) 0 0 }
+  .rows .pins { width: var(--p); height: calc(var(--pw) * var(--d)); grid-template-columns: repeat(2, calc(.46 * var(--d))) } /* a try is one narrow column here */
+  .top { height: auto; width: calc(1.16 * var(--p)) }
+  .clip { bottom: auto; top: 0; width: var(--p); height: calc(var(--n) * var(--o) + .24 * var(--d)); border-radius: var(--r) var(--r) 0 0; border-right: max(4px, .06 * var(--d)) solid #c92c0a; border-bottom: 0; transform: translateX(calc(var(--at) * var(--p))) }
+  .lid { transform-origin: 100% 50% }
+  .open .lid { transform: rotateY(100deg) }
+  footer { grid-template-columns: minmax(auto, 620px) minmax(220px, auto); justify-content: center; gap: 20px }
+  .tray { --d: clamp(44px, 9vh, 72px) }
+  .end > span { min-height: calc(clamp(44px, 9vh, 72px) + 14px) }
+  .check, .again { height: 100%; border-radius: 30px; font-size: 28px }
+}
+/* a phone on its side: everything but the board moves to a column on the right */
+@media (min-aspect-ratio: 6/5) and (max-height: 480px) {
+  body { --gap: 8px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 176px; padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) }
+  main { grid-row: 1 / 3 }
+  .board { --o: min(var(--a), 1.45 * var(--b)) }
+  .win:enabled::before { min-height: 0 }
+  header { grid-area: 1 / 2; flex-wrap: wrap }
+  .note { order: 1; flex-basis: 100%; min-height: 34px }
+  footer { grid-area: 2 / 2; grid-template-columns: 1fr; align-content: end; gap: 10px }
+  .tray { --d: 44px; grid-template-columns: repeat(var(--cols), 1fr) }
+  .check, .again { height: 48px; font-size: 20px; padding: 0 8px }
+  .end > span { min-height: 100px; font-size: 19px }
+}
+
+@media (max-width: 299px) { .tray { padding: 4px } .pick { min-width: 40px } }
+@media (max-width: 359px) { .note { margin: -8px 0 } .end > span { font-size: 19px; padding: 7px 8px } }
+
+/* dialogs in moulded plastic */
+dialog { border-radius: 28px; background: linear-gradient(160deg, #fffaf0, var(--cream) 60%, #f6e3c0); box-shadow: inset 0 3px 1px #fff, inset 0 -5px 2px var(--lip), 14px 26px 50px #5a200090 }
+dialog::backdrop { background: #8a3a00a8 }
+.seg { gap: 0; border-radius: 22px; background: #ecd7b2; box-shadow: inset 2px 3px 4px #9c6a3070, inset -1px -1px 1px #fff }
+.seg span { border-radius: 22px; background: none }
+.seg :checked + span, dialog .go { color: #fff; background: linear-gradient(165deg, #e2482c, var(--red) 40%, #c02a0c); box-shadow: inset 1px 2px 1px #ffb199, inset -1px -3px 2px var(--red2), 2px 3px 4px #7a3a0080 }
+.cast { --d: 40px; padding: 0 8px; border: 0; border-radius: 22px; background: #ecd7b2; box-shadow: inset 2px 3px 4px #9c6a3070, inset -1px -1px 1px #fff }
+.cast .ch { height: 52px; aspect-ratio: auto; translate: none; background-size: auto calc(1.34 * var(--d)) }
+.cast .off { transform: scale(.3); opacity: 0 }
+.eg { --d: 48px }
+.eg .room { position: relative; inset: auto; height: 52px }
+.eg .ch { animation: none }
+.eg .pins, li .pins { padding: 6px; border-radius: 10px; background: #d8361a; box-shadow: inset 1px 2px 3px #6b1000a0 }
+.eg .pins, li .pins { --d: 42px }
+.eg .pins i, li .pins i { width: auto; border-radius: 50% }
