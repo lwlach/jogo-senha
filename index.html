@@ -949,12 +949,31 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
   all[rand(all.length)]?.animate([{ transform: 'none' }, { transform: 'scaleY(.08)' }, { transform: 'none' }], 200)
 }, 500)
 
-try {
-  const s = { ...S, ...JSON.parse(localStorage.senha) }
-  if (!LOOKS[s.look] || !TEXT[s.lang] || s.draft.length !== s.holes || !(s.phase === 'set' || s.code.length === s.holes)) throw 0
-  Object.assign(S, s)
-  dress()
-} catch {
+// ---- start-up
+const sound = s => { // a whole game: a real look and language, full rows, and only colours that exist
+  const colour = c => Number.isInteger(c) && c >= 0 && c < s.colours, row = r => r.length === s.holes && r.every(colour)
+  return Object.hasOwn(LOOKS, s.look) && Object.hasOwn(TEXT, s.lang) && ['set', 'play', 'won', 'lost'].includes(s.phase)
+    && s.rows.every(row) && s.draft.length === s.holes && s.draft.every(c => c === null || colour(c)) && (s.phase === 'set' || row(s.code))
+}
+function resume() {
+  let saved
+  try { saved = localStorage.senha } catch {}
+  if (!saved) return false
+  const fresh = { ...S }
+  try {
+    const s = { ...S, ...JSON.parse(saved) }
+    if (!sound(s)) throw Error('not a whole game')
+    Object.assign(S, s)
+    dress()
+    return true
+  } catch (e) { // the new game that follows takes its place, so keep a copy
+    console.error('The saved game could not be opened. A copy is in localStorage as senha-broken.', e)
+    try { localStorage['senha-broken'] = saved } catch {}
+    Object.assign(S, fresh)
+    return false
+  }
+}
+if (!resume()) {
   start()
   dress()
 }

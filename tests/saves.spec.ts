@@ -41,6 +41,7 @@ test('a game from before there were looks and languages comes back', async ({ pa
 for (const [name, value] of Object.entries({
   empty: '', 'cut off': JSON.stringify(game).slice(0, 60), 'a number': '7', null: 'null', 'a list': '[]', 'nothing inside': '{"rows":null}',
   'unknown look': JSON.stringify({ ...game, look: 'castle' }), 'unknown language': JSON.stringify({ ...game, lang: 'xx' }), 'wrong length': JSON.stringify({ ...game, draft: [null] }),
+  'a colour that does not exist': JSON.stringify({ ...game, rows: [[3, 2, 1, 99]] }),
 })) {
   test(`a damaged save still gives a game: ${name}`, async ({ page }) => {
     await save(page, value)
@@ -49,6 +50,25 @@ for (const [name, value] of Object.entries({
     await playable(page)
   })
 }
+
+test('a save that fails to draw is kept aside, and the player still gets a game', async ({ page }) => {
+  const saved = JSON.stringify({ look: 'classic', lang: 'pt', ...game }), logged: string[] = []
+  page.on('console', m => { if (m.type() === 'error') logged.push(m.text()) })
+  await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => { throw Error('no canvas today') } })
+  await save(page, saved)
+  expect(await open(page)).toEqual([])
+  expect(await page.evaluate(() => localStorage['senha-broken'])).toBe(saved)
+  expect(logged.join()).toContain('no canvas today')
+  await playable(page)
+})
+
+test('a first visit is not mistaken for a damaged save', async ({ page }) => {
+  const logged: string[] = []
+  page.on('console', m => { if (m.type() === 'error') logged.push(m.text()) })
+  expect(await open(page)).toEqual([])
+  expect(logged).toEqual([])
+  expect(await page.evaluate(() => 'senha-broken' in localStorage)).toBe(false)
+})
 
 test('the game works where storage is blocked', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError') } }))
