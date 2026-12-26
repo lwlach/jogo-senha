@@ -1,0 +1,14 @@
+# App names are unique across all of Fly.io, so this one is only a suggestion
+app = "jogo-senha"
+primary_region = "gru" # São Paulo
+
+[http_service]
+  internal_port = 80
+  force_https = true
+  auto_stop_machines = "stop" # sleeps when nobody plays, so it costs almost nothing
+  auto_start_machines = true
+  min_machines_running = 0
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"

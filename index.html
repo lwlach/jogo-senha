@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffbf47">
+<title>Senha</title>
+<meta name="claude:search" content="Senha, a code-breaking puzzle game in the style of Mastermind, in English and Portuguese. The player finds a hidden colour code, one row per try, guided by black and white pins. It has two looks: a classic glossy plastic board with pegs, and a pink apartment house where six little characters hide behind curtains. Tries, colours, code length and repeats can be chosen, and a friend can set the code on the same device.">
+<style>
+/* ---- shared by both looks: reset, dialogs, confetti */
+* { box-sizing: border-box }
+html, body { height: 100%; margin: 0; overflow: hidden }
+html { color-scheme: light; forced-color-adjust: none }
+body { user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; touch-action: manipulation }
+button:not(:disabled) { cursor: pointer }
+canvas { display: none }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+.note { margin: 0 }
+.btn { position: relative; white-space: nowrap }
+.btn:active::before, .pick:active::before { content: ""; position: absolute; inset: -6px 0 auto; height: 6px } /* the spot it moved away from still counts */
+#how span { display: none }
+
+dialog { width: min(100vw - 20px, 400px); max-height: calc(100% - 16px); padding: 14px 16px 18px; border: 0; border-radius: 20px; background: var(--cream); color: var(--wine); box-shadow: 0 7px 0 var(--lip); overflow: auto }
+dialog::backdrop { background: #47182fb8 }
+dialog[open] { animation: rise .25s }
+.bar { display: flex; justify-content: space-between; align-items: center }
+h2 { margin: 0; font: 400 25px/1 var(--sign) }
+h2:focus-visible { outline: 0; box-shadow: none !important }
+.x { width: 44px; height: 44px; margin: -4px -8px 0 0; font: 400 26px/1 var(--sign); border-radius: 50% }
+fieldset { border: 0; margin: 10px 0 0; padding: 0; min-width: 0 }
+legend, .rep { font-weight: 700; padding: 0 0 4px }
+.seg { display: flex; gap: 4px }
+.seg label { flex: 1; min-width: 0; position: relative }
+.seg span { display: grid; place-items: center; height: 44px; border-radius: 10px; background: #f8d3bb; font: 400 18px/1 var(--sign); text-align: center }
+.seg input, .rep input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+.seg :checked + span { background: var(--red); color: #fff; box-shadow: 0 3px 0 var(--red2) }
+:focus-visible + span, :focus-visible + .sw { outline: 3px solid var(--ink); outline-offset: 2px }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
+.words span { font-size: 15px }
+.who span { height: 50px; font-size: 15px; line-height: 1.15; padding: 0 6px }
+.cast { overflow: hidden; display: flex; gap: 4px; margin-top: 12px; padding: 10px 10px 0; border-radius: 14px 14px 4px 4px; background: linear-gradient(118deg, var(--wine2) 44%, var(--wine) 0); border-bottom: 5px solid var(--lip) }
+.cast .ch { position: static; flex: 1; width: 0; height: 50px; animation: none; transition: transform .25s, opacity .25s }
+.cast .off { transform: translateY(78%); opacity: .6 }
+.rep { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin-top: 6px; padding: 0 }
+.rep small { display: block; font-weight: 500; font-size: 13px }
+.sw { flex: none; width: 58px; height: 32px; border-radius: 16px; background: #a8705c; padding: 4px }
+.sw::before { content: ""; display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .2s }
+:checked + .sw { background: var(--teal) }
+:checked + .sw::before { transform: translateX(26px) }
+:disabled + .sw { opacity: .5 }
+dialog .go { width: 100%; min-height: 50px; margin-top: 12px; font-size: 20px }
+.eg { display: flex; align-items: center; gap: 6px; margin: 4px 0 12px }
+.eg .room { flex: 1; height: 58px; border-color: var(--lip) }
+.eg .room::after { box-shadow: none; background: var(--lip) }
+.eg .pins { margin-left: 6px }
+.eg .pins i, li .pins i { width: 19px; flex: none }
+dialog p { margin: 8px 0 4px }
+dialog ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
+dialog li { display: flex; gap: 10px; align-items: center }
+li .pins { padding: 5px }
+
+.party { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none }
+.party i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2.6s linear both }
+@keyframes fall { to { transform: translate(var(--x), 110vh) rotate(var(--a)) } }
+@keyframes rise { from { transform: translateY(16px); opacity: 0 } }
+@media (min-width: 600px) { #how i { display: none } #how span { display: inline } }
+@media (max-height: 480px) { #how i { display: inline } #how span { display: none } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important } }
+</style>
+<style id="css-house">
+/* ---- the apartment house look */
+:root {
+  --sky: #ffbf47; --cream: #fff1d9; --lip: #dcb486;
+  --wall: #f4a197; --wall2: #e58a82; --wall3: #cf6f6c;
+  --teal: #1d6d68; --teal2: #165450; --teal3: #2f918a;
+  --wine: #47182f; --wine2: #6b2743; --ink: #2b0f1e; --red: #d63820; --red2: #a82a1c;
+  --sign: Caprasimo, "Cooper Black", Georgia, serif;
+}
+html { background: var(--sky) }
+body {
+  container-type: size; position: relative; isolation: isolate; padding-top: env(safe-area-inset-top);
+  display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto minmax(0, 1fr);
+  font: 500 16px/1.35 Outfit, system-ui, sans-serif; color: var(--ink);
+}
+:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 6px var(--ink) !important }
+
+/* sky */
+.scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2 }
+.sun { position: absolute; z-index: -3; left: 50%; top: -14cqw; width: 84cqw; aspect-ratio: 1; margin-left: -42cqw; border-radius: 50%; background: #ffd781 }
+body::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #8a2f4d; opacity: 0; transition: opacity 1.2s .6s }
+[data-phase=lost]::before { opacity: .62 }
+
+/* header: the sign stands on the roof */
+header { display: contents }
+h1 {
+  grid-area: 1 / 2; margin: 0; justify-self: center; align-self: end; position: relative; font: 400 33px/1 var(--sign); color: var(--red);
+  text-shadow: 1px 1px 0 var(--red2), 2px 2px 0 var(--red2), 3px 3px 0 var(--red2); padding: 4px 4px 7px;
+}
+h1::after { content: ""; position: absolute; inset: auto 6px 0; height: 9px; background: repeating-linear-gradient(90deg, var(--ink) 0 2px, #0000 2px 19px); z-index: -1 }
+.btn {
+  min-height: 44px; padding: 0 14px; border-radius: 12px; background: var(--cream); color: var(--wine);
+  font: 400 16px/1 var(--sign); box-shadow: 0 4px 0 var(--lip); white-space: nowrap;
+}
+.btn:active, .pick:active { transform: translateY(3px) }
+.btn.go { background: var(--red); color: #fff; box-shadow: 0 4px 0 var(--red2) }
+header .btn { margin: 5px 8px 7px; align-self: start; z-index: 2; min-height: 42px }
+#how { grid-area: 1 / 1; justify-self: start; min-width: 44px; min-height: 44px }
+#new { grid-area: 1 / 3; justify-self: end; min-height: 44px }
+
+/* the house */
+.house {
+  --row: calc((100cqh - 140px) / (var(--t) + 1.6));
+  grid-area: 2 / 1 / 3 / -1; justify-self: center; position: relative; isolation: isolate; display: flex; flex-direction: column;
+  width: min(100% - 16px, max(330px, var(--row) * (var(--n) * 1.8 + 2)));
+}
+.floor {
+  container-type: size; flex: 1 1 0; min-height: 0; position: relative; z-index: var(--z, 1); display: flex;
+  border-top: 2px solid var(--wall2);
+}
+.wall {
+  flex: var(--t) 1 0; min-height: 0; display: flex; flex-direction: column-reverse; padding-bottom: 3px; position: relative;
+  background: linear-gradient(var(--wall2) 7px, #0000 0), linear-gradient(90deg, #0000 calc(100% - 7px), var(--wall2) 0),
+    linear-gradient(114deg, #0000 20%, #ffffff26 0 44%, #0000 0 52%, #ffffff26 0 57%, #0000 0),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='172' height='149' fill='%23e58a82' opacity='.7'%3E%3Cpath d='M8 20h14v5H8zM25 20h9v5h-9zM14 28h14v5H14zM98 88h14v5H98zM89 96h14v5H89zM106 96h9v5h-9zM138 48h12v5h-12zM60 128h14v5H60z'/%3E%3C/svg%3E") 26px 0, var(--wall);
+}
+.num { width: var(--num); align-self: center; text-align: center; font: 400 12px/1 var(--sign); color: #6b1f2c }
+.floor, .floor .num { --num: 18px; --plate: clamp(58px, 13cqw, 96px) }
+.win { --h: calc(100cqh - 7px); --w: min(var(--h) * 1.12, 100% - 6px); flex: 1; min-width: 0; height: 100%; position: relative; display: grid; place-items: end center; padding-bottom: 4px }
+.room {
+  width: var(--w); height: var(--h); position: relative; display: block;
+  border: 2px solid var(--cream); border-bottom: 0; border-radius: 50% 50% 0 0 / 42% 42% 0 0;
+  background: linear-gradient(118deg, var(--wine2) 44%, var(--wine) 0);
+}
+.room::after { content: ""; position: absolute; inset: auto -4px -3px; height: 4px; border-radius: 2px; background: var(--cream); box-shadow: 0 2px 0 var(--wall3) }
+/* shutters: folded open beside the window when the wall has room for them */
+.win::before, .win::after {
+  --gap: ((100% - var(--w)) / 2 - 5px); --s: max(0px, min(var(--gap), (var(--gap) - 9px) * 999, var(--w) * .4));
+  content: ""; position: absolute; bottom: 6px; height: calc(var(--h) * .72); width: var(--s); border-radius: 3px;
+  background: repeating-linear-gradient(var(--teal3) 0 4px, var(--teal) 4px 6px);
+}
+.win::before { left: calc(50% - var(--w) / 2 - var(--s) - 2px) }
+.win::after { right: calc(50% - var(--w) / 2 - var(--s) - 2px) }
+.later .win::before, .later .win::after, .top .win::before, .top .win::after { display: none }
+.later .room { background: linear-gradient(90deg, #0000 calc(50% - 1px), var(--teal2) 0 calc(50% + 1px), #0000 0), repeating-linear-gradient(var(--teal3) 0 4px, var(--teal) 4px 6px) }
+.ch { pointer-events: none; position: absolute; left: -6%; bottom: 0; width: 112%; height: 113%; overflow: visible; transform-origin: 50% 100%; animation: land .42s cubic-bezier(.3, .7, .4, 1) }
+
+/* the floor in play has its lights on */
+.now { flex-grow: 1.22; min-height: 50px; margin: 0 -5px; padding: 0 5px; border-radius: 5px; border-top: 0; background: #ffe3a1; box-shadow: 0 4px 0 #c56763, 0 -2px 0 #fff }
+.now .num { color: var(--red2); font-size: 15px }
+.now .next .room { background: #ff9d2e linear-gradient(118deg, #ffb950 44%, #ff9d2e 0) }
+.next .room::before { content: ""; position: absolute; inset: 0; margin: auto; width: 34%; aspect-ratio: 1; background: linear-gradient(#fff 0 0) 50%/100% 24% no-repeat, linear-gradient(#fff 0 0) 50%/24% 100% no-repeat; animation: beat 1.1s infinite alternate ease-in-out }
+.win:focus-visible { outline: 0; box-shadow: none !important }
+.win:focus-visible .room { outline: 3px solid var(--ink); outline-offset: 2px }
+
+/* right end of a floor: pins, or the Check button */
+.plate { width: var(--plate); display: grid; place-items: center; padding-right: 7px }
+.pins { display: grid; grid-template-columns: repeat(var(--c), auto); gap: 3px; padding: 3px; border-radius: 7px; background: var(--teal3); box-shadow: 0 2px 0 var(--teal2) }
+.pins i { width: clamp(9px, 26cqh, 19px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(var(--teal2) 26%, #0000 30%) }
+.pins .b { background: radial-gradient(circle at 34% 30%, #8d6b7c 14%, #1b0812 17%); animation: pin .3s backwards calc(var(--i) * 130ms + 80ms) }
+.pins .w { background: radial-gradient(circle at 40% 38%, #fff 52%, #d9cdbf 55%); animation: pin .3s backwards calc(var(--i) * 130ms + 80ms) }
+.later .pins { background: var(--wall2); box-shadow: none }
+.later .pins i { background: radial-gradient(var(--wall3) 26%, #0000 30%) }
+.check { width: calc(100% + 4px); min-height: 44px; padding: 0; font-size: 15px }
+.check:disabled { background: #f0c682; color: #7a4826; box-shadow: 0 4px 0 #d9a65e }
+.check:enabled { animation: ready .35s }
+
+/* penthouse: the hidden code */
+.top {
+  flex: 1.3 1 0; min-height: 46px; border: 0; margin: 0 2px;
+}
+.top::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, #0000 calc(100% - 26px), #0003 0), radial-gradient(circle at 50% 0, var(--teal) 8px, var(--teal2) 8.6px 9.6px, #0000 10px) 0 0/20px 10px, var(--teal);
+  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
+}
+.top.now { margin: 0 2px; padding: 0; background: none; box-shadow: none; min-height: 52px }
+.cat { width: 74%; align-self: end; margin-left: -10px }
+.cornice { height: 7px; margin: 0 -5px; z-index: 1; background: var(--cream); border-radius: 2px; box-shadow: 0 3px 0 var(--wall3); flex: none }
+.curtain { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: inherit; overflow: hidden }
+.curtain > g { transition: transform .6s cubic-bezier(.5, 0, .3, 1) calc(var(--i) * 140ms + var(--wait, 0ms)); transform-box: fill-box }
+.curtain .r { transform-origin: 100% 0 }
+.open .curtain > g { transform: scaleX(.16) }
+.peek { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .15s var(--wait, 0ms) }
+.open .peek { opacity: 0 }
+.top .ch { animation: land .45s backwards calc(var(--i) * 140ms + var(--wait, 0ms) + 200ms) }
+
+/* hanging sign */
+.note { position: absolute; z-index: 20; left: 50%; top: 40%; width: max-content; max-width: 84%; transform: translate(-50%, -50%); margin: 0; padding: 12px 18px; border-radius: 10px; background: var(--cream); color: var(--wine); font: 400 17px/1.3 var(--sign); text-align: center; text-wrap: balance; box-shadow: 0 5px 0 var(--lip); pointer-events: none }
+.note:empty { display: none }
+
+/* ground floor: who is waiting */
+footer { grid-area: 3 / 1 / 4 / -1; position: relative; z-index: 2; background: linear-gradient(var(--teal2) 21px, var(--teal) 0); padding: 18px 8px max(9px, env(safe-area-inset-bottom)) }
+footer::before {
+  content: ""; position: absolute; inset: 0 0 auto; height: 14px; background: repeating-linear-gradient(90deg, var(--red) 0 20px, var(--cream) 20px 40px);
+  --m: linear-gradient(#000 0 0) 0 0/100% 5px no-repeat, radial-gradient(10px at 50% 4px, #000 97%, #0000) 0 0/20px 100%; mask: var(--m); -webkit-mask: var(--m);
+}
+.tray { display: flex; justify-content: center; gap: 5px }
+.pick { flex: 1; max-width: 100px; height: clamp(54px, 8.8cqh + max(0, 10 - var(--t)) * 4px, 92px); position: relative; border: 3px solid var(--cream); border-radius: 50% 50% 9px 9px / 42% 42% 9px 9px; background: linear-gradient(118deg, var(--wine2) 44%, var(--wine) 0); box-shadow: 0 4px 0 var(--lip) }
+.pick .ch { left: -5%; width: 110%; height: 110%; transition: transform .15s; animation-delay: calc(var(--i) * 60ms) }
+@media (hover: hover) { .pick:hover .ch { transform: translateY(-5%) scale(1.04) } }
+.pick:active .ch { transform: scale(1.12, .84) }
+.pick:disabled { opacity: .35 }
+.pick b { display: none }
+.end { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: clamp(54px, 8.8cqh + max(0, 10 - var(--t)) * 4px, 92px); color: var(--cream); font: 400 20px/1.15 var(--sign); animation: rise .4s backwards .9s }
+.end .btn { min-height: 52px; font-size: 18px; padding: 0 20px }
+
+/* faces */
+.eyes { transform-box: fill-box; transform-origin: 50% 60% }
+.yay, .boo, [data-phase=won] .ok, [data-phase=lost] .ok { display: none }
+[data-phase=won] .yay, [data-phase=lost] .boo { display: inline }
+[data-phase=won] .house .ch { animation: hop .5s calc(var(--i) * 90ms + .9s) 8 alternate ease-out }
+[data-phase=lost] .house .floor:not(.top) .ch { transform: scale(1.07, .86); transition: transform .5s .5s }
+[data-phase=lost] .eyes { transform: scaleY(.6) }
+
+@keyframes land { 0% { transform: translateY(-46%) scale(.94, 1.1) } 55% { transform: scale(1.16, .78) } 78% { transform: scale(.95, 1.07) } }
+@keyframes pin { from { transform: scale(0) } 70% { transform: scale(1.3) } }
+@keyframes beat { from { transform: scale(.8); opacity: .75 } }
+@keyframes ready { 50% { transform: scale(1.1) } }
+@keyframes hop { from { transform: scale(1.08, .9) } to { transform: translateY(-16%) scale(.97, 1.05) } }
+
+.tree { display: none; position: absolute; bottom: 0; width: 130px }
+@media (min-width: 560px) {
+  h1 { font-size: 46px }
+  .tree { display: block }
+  .tree.l { right: calc(100% + 6px) } .tree.r { left: calc(100% + 8px); width: 90px }
+  .floor, .floor .num { --num: 30px; --plate: clamp(62px, 16cqw, 96px) }
+  .num { font-size: 15px }
+  .check { font-size: 17px; width: 100% } .now .plate { padding-left: 6px }
+  footer { padding-bottom: 14px }
+  .tray { gap: 10px }
+}
+/* laptop: the tray becomes the shop next door */
+@media (min-width: 560px) and (min-aspect-ratio: 5/4) {
+  body { grid-template: auto minmax(0, 1fr) 34px / minmax(0, 1fr) auto auto minmax(0, 1fr) }
+  body::after { content: ""; grid-area: 3 / 1 / 4 / -1; background: var(--wine); border-top: 8px solid var(--cream) }
+  .sun { left: auto; right: 7cqw; top: 7cqh; width: 44cqh; margin: 0; transform: translateY(calc(var(--used) * 34cqh)); transition: transform 1s }
+  .house { --row: calc((100cqh - 100px) / (var(--t) + 1.6)); grid-area: 2 / 2; width: min(58cqw, var(--row) * (var(--n) * 1.8 + 2)) }
+  #new { grid-area: 1 / 4 }
+  header .btn { margin: 16px 18px 0 }
+  footer { grid-area: 2 / 3; background: linear-gradient(var(--teal2) 34px, var(--teal) 0); align-self: end; width: min(34cqw, 400px); padding: 40px 18px 20px; border-top: 10px solid var(--cream); box-shadow: inset -10px 0 0 var(--teal2) }
+  footer::before { inset: 0 -8px auto; height: 26px; background: repeating-linear-gradient(90deg, var(--red) 0 32px, var(--cream) 32px 64px); --m: linear-gradient(#000 0 0) 0 0/100% 11px no-repeat, radial-gradient(16px at 50% 10px, #000 97%, #0000) 0 0/32px 100% }
+  .tray { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 16px 12px }
+  .pick { max-width: none; height: min(18cqh, 128px); border-width: 4px }
+  .pick b { display: grid; place-items: center; position: absolute; right: -5px; bottom: -8px; width: 24px; height: 24px; border-radius: 50%; background: var(--cream); color: var(--wine); font: 700 13px/1 Outfit }
+  .end { flex-direction: column; min-height: calc(min(18cqh, 128px) * 2 + 16px); font-size: 38px; text-align: center }
+  .end .btn { font-size: 24px; min-height: 64px; padding: 0 28px }
+  .tree.r { display: none }
+}
+/* a phone on its side: floors are low, so pins go in one line */
+@media (max-height: 480px) {
+  .house .pins { grid-template-columns: repeat(var(--n), 7px); gap: 2px }
+  .house .pins i { width: 7px }
+  .check { font-size: 14px }
+}
+@media (max-height: 480px) and (min-width: 560px) and (min-aspect-ratio: 5/4) {
+  h1 { position: absolute; clip-path: inset(50%) }
+  body { grid-template-rows: 6px minmax(0, 1fr) 14px }
+  .house { --row: 34px }
+  header { display: flex; gap: 10px; grid-area: 1 / 4 / 3; justify-self: end; align-self: start; z-index: 2; margin: 8px max(8px, env(safe-area-inset-right)) 0 0 } /* both on the right: the camera cutout can be on the left */
+  header .btn { margin: 0 }
+  .wall .floor:not(.now) .win { --h: 100cqh; padding: 0 }
+  .wall .floor:not(.now) .room { border-width: 0; border-radius: 4px }
+  .wall .floor:not(.now) .room::after { display: none }
+  .wall .floor:not(.now) .ch { height: 100% }
+}
+@media (max-width: 359px) { h1 { font-size: 28px } }
+</style>
+<style id="css-classic" media="not all">
+/* ---- the classic look: a moulded plastic board on a sunny table. Its plastic is painted once by CLASSIC below */
+:root {
+  --cream: #fff3dc; --lip: #e2cba4; --ink: #1257d6; --wine: #4a1c0c; --wine2: #4a1c0c; --teal: #0a7f43;
+  --red: #d63820; --red2: #a82409; --sign: Caprasimo, "Cooper Black", Georgia, serif;
+}
+html { background: #ffae12 }
+body {
+  --gap: 8px;
+  display: grid; gap: var(--gap); grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+  font: 500 16px/1.35 Outfit, system-ui, sans-serif; color: var(--wine);
+  /* the table, with sunlight through a window; sun() bakes the same light into the plastic */
+  background: linear-gradient(120deg, #d9560033 17%, #d9560000 18.5% 40%, #d9560033 41.5% 44.5%, #d9560000 46% 69%, #d9560033 70.5%),
+    radial-gradient(130% 100% at 10% 0, #ffcf2e, #ffb210 45%, #fb9200) #ffae12;
+}
+.scene, .sun, .num, .pick b { display: none }
+h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
+:focus-visible { outline: 3px solid #1257d6; outline-offset: 2px }
+canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: inherit }
+
+header { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+.note { flex: 1; text-align: center; font: 400 17px/1.1 var(--sign); text-wrap: balance }
+.btn { isolation: isolate; min-width: 44px; height: 44px; padding: 0 16px; border-radius: 22px; font: 400 18px/1 var(--sign); box-shadow: 3px 5px 8px #a8480080; transition: transform .12s }
+button:active:enabled { transform: translateY(2px) scale(.98) }
+
+/* --p: distance between tries, --o: distance between holes, --d: room for one peg */
+.classic { container-type: size; display: grid; place-items: center }
+.board {
+  --pw: calc(.46 * var(--pc) + .34); /* width of the pin panel, in pegs */
+  --a: calc(100cqw / (var(--n) + var(--pw) + .86)); --b: calc(100cqh / (var(--t) + 2.05));
+  --o: min(var(--a), 1.4 * var(--b)); --p: min(var(--b), 1.28 * var(--a)); --d: min(var(--o), var(--p));
+  position: relative; isolation: isolate; display: flex; flex-direction: column; gap: calc(.15 * var(--d)); padding: calc(.32 * var(--d));
+  border-radius: calc(.5 * var(--d)); box-shadow: 2px 3px 4px #8a380099, 10px 16px 22px #a0420070, 22px 34px 50px #b04c0050;
+}
+.rows { position: relative; display: flex; flex-direction: column-reverse }
+.floor { display: flex }
+.win { position: relative; width: var(--o); height: var(--p) }
+.win:enabled { z-index: 1 }
+.win:enabled::before { content: ""; position: absolute; left: 50%; top: 50%; width: 100%; height: 100%; min-width: 40px; min-height: 44px; translate: -50% -50% } /* touch area, larger than the drawn hole */
+.win.next::after { content: ""; position: absolute; inset: 0; margin: auto; width: calc(.78 * var(--d)); aspect-ratio: 1; border-radius: 50%; border: max(3px, .045 * var(--d)) solid var(--red); animation: here .7s infinite alternate ease-in-out }
+@keyframes here { to { transform: scale(.88) } }
+.room { position: absolute; inset: 0; pointer-events: none }
+.ch { position: absolute; left: 50%; top: 50%; width: calc(1.34 * var(--d)); aspect-ratio: 1; translate: -50% -50%; background: center/contain no-repeat; pointer-events: none; animation: land .32s cubic-bezier(.3, 1.5, .6, 1) }
+@keyframes land { from { transform: translateY(-40%) scale(1.5); opacity: 0 } 60% { transform: scale(.93); opacity: 1 } }
+
+.plate { margin-left: calc(.2 * var(--d)) }
+.pins { display: grid; place-content: center; grid-template-columns: repeat(var(--c), calc(.46 * var(--d))); grid-auto-rows: calc(.44 * var(--d)) }
+.rows .pins { width: calc(var(--pw) * var(--d)); height: var(--p) }
+.pins i { position: relative }
+.pins :is(.b, .w)::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(.56 * var(--d)); aspect-ratio: 1; translate: -50% -50%; background: center/contain no-repeat; animation: land .32s calc(var(--i) * .12s + .1s) cubic-bezier(.3, 1.5, .6, 1) backwards }
+/* the clip that marks the current try, docked to the pin panel */
+.clip { --r: calc(.36 * var(--d)); position: absolute; left: 0; bottom: 0; width: calc(var(--n) * var(--o) + .24 * var(--d)); height: var(--p); border-radius: var(--r) 0 0 var(--r); pointer-events: none;
+  border: max(4px, .06 * var(--d)) solid; border-color: #ff6238 #e93d1c #c92c0a #f4502a; border-right: 0; box-shadow: 1px 3px 3px #6b250070, inset 2px 3px 3px #6b250060; transform: translateY(calc(var(--at) * var(--p) * -1)); transition: transform .35s .1s cubic-bezier(.3, 1.4, .5, 1) }
+[data-phase=set] .clip { visibility: hidden }
+
+.top { position: relative; height: calc(1.16 * var(--p)); align-items: center }
+.top .plate { position: absolute; inset: calc(-.1 * var(--d)); margin: 0; perspective: 900px; pointer-events: none }
+.lid { height: 100%; position: relative; border-radius: calc(.3 * var(--d)); isolation: isolate; box-shadow: 2px 4px 7px #6b250080; transform-origin: 50% 0; transition: transform .8s cubic-bezier(.5, 0, .3, 1); backface-visibility: hidden }
+.open .lid { transform: rotateX(100deg); transition-delay: .7s }
+[data-phase=set] .lid { transition-delay: 0s }
+[data-phase=won] .top .ch { animation: hop .5s calc(1.3s + var(--i) * .09s) backwards }
+@keyframes hop { 40% { transform: translateY(-22%) scale(1.12) } }
+
+footer { display: grid; gap: var(--gap) }
+.tray, .end span { position: relative; isolation: isolate; border-radius: 26px; box-shadow: 2px 3px 4px #8a380080, 8px 12px 18px #a0420070 }
+.tray { --d: clamp(44px, 7.4vh, 58px); display: grid; grid-template-columns: repeat(var(--k), 1fr); padding: 4px 8px }
+.pick { position: relative; min-width: 44px; min-height: calc(var(--d) + 6px); border-radius: 22px }
+.pick .ch { animation: none; transition: transform .12s }
+.pick:disabled .ch { opacity: .25 }
+.check, .again { height: clamp(46px, 6.6vh, 56px); border-radius: 28px; font-size: 24px; color: #fff; text-shadow: 0 -1px 0 #8a1c04 }
+.check:disabled { color: #6b1f05; text-shadow: none }
+.check:disabled canvas { opacity: .5 }
+.end { display: contents }
+.end > * { animation: rise .3s .9s backwards }
+.end span { display: grid; place-items: center; min-height: calc(clamp(44px, 7.4vh, 58px) + 14px); padding: 8px 12px; text-align: center; font: 400 22px/1.15 var(--sign); text-wrap: balance }
+
+/* nearly square: the tray stands beside the board */
+@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 6/5) {
+  body { --gap: 16px; padding: 16px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 150px }
+  header { grid-column: 1 / -1 }
+  footer { align-content: center }
+  .tray { --d: min(98px, 11.6vh); grid-template-columns: 1fr; padding: 12px }
+  .check, .again { height: 72px; border-radius: 30px; padding: 0 8px; white-space: normal }
+  .end span { min-height: 160px; font-size: 19px }
+}
+/* wide: the board lies on its side */
+@media (min-aspect-ratio: 6/5) {
+  body { padding: 14px 20px }
+  .board { --pw: 1.22; --a: calc(100cqh / (var(--n) + var(--pw) + .86)); --b: calc(100cqw / (var(--t) + 2.05)); --o: min(var(--a), 1.2 * var(--b)); --p: min(var(--b), 1.4 * var(--a)); flex-direction: row-reverse }
+  .rows { flex-direction: row }
+  .floor { flex-direction: column }
+  .win { width: var(--p); height: var(--o) }
+  .plate { margin: calc(.2 * var(--d)) 0 0 }
+  .rows .pins { width: var(--p); height: calc(var(--pw) * var(--d)) }
+  .top { height: auto; width: calc(1.16 * var(--p)) }
+  .clip { bottom: auto; top: 0; width: var(--p); height: calc(var(--n) * var(--o) + .24 * var(--d)); border-radius: var(--r) var(--r) 0 0; border-right: max(4px, .06 * var(--d)) solid #c92c0a; border-bottom: 0; transform: translateX(calc(var(--at) * var(--p))) }
+  .lid { transform-origin: 100% 50% }
+  .open .lid { transform: rotateY(100deg) }
+  footer { grid-template-columns: minmax(auto, 620px) minmax(220px, auto); justify-content: center; gap: 20px }
+  .tray { --d: clamp(44px, 9vh, 72px) }
+  .check, .again { height: 100%; border-radius: 30px; font-size: 28px }
+}
+/* a phone on its side: everything but the board moves to a column on the right */
+@media (min-aspect-ratio: 6/5) and (max-height: 480px) {
+  body { --gap: 8px; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 176px; padding: 8px max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) }
+  main { grid-row: 1 / 3 }
+  .board { --o: min(var(--a), 1.45 * var(--b)) }
+  .win:enabled::before { min-height: 0 }
+  header { grid-area: 1 / 2; flex-wrap: wrap }
+  .note { order: 1; flex-basis: 100%; min-height: 34px }
+  footer { grid-area: 2 / 2; grid-template-columns: 1fr; align-content: end; gap: 10px }
+  .tray { --d: 44px; grid-template-columns: repeat(3, 1fr) }
+  .check, .again { height: 48px; font-size: 20px; padding: 0 8px }
+  .end span { min-height: 100px; font-size: 19px }
+}
+
+/* dialogs in moulded plastic */
+dialog { border-radius: 28px; background: linear-gradient(160deg, #fffaf0, var(--cream) 60%, #f6e3c0); box-shadow: inset 0 3px 1px #fff, inset 0 -5px 2px var(--lip), 14px 26px 50px #5a200090 }
+dialog::backdrop { background: #8a3a00a8 }
+.seg { gap: 0; border-radius: 22px; background: #ecd7b2; box-shadow: inset 2px 3px 4px #9c6a3070, inset -1px -1px 1px #fff }
+.seg span { border-radius: 22px; background: none }
+.seg :checked + span, dialog .go { color: #fff; background: linear-gradient(165deg, #e2482c, var(--red) 40%, #c02a0c); box-shadow: inset 1px 2px 1px #ffb199, inset -1px -3px 2px var(--red2), 2px 3px 4px #7a3a0080 }
+.cast { --d: 40px; padding: 0 8px; border: 0; border-radius: 22px; background: #ecd7b2; box-shadow: inset 2px 3px 4px #9c6a3070, inset -1px -1px 1px #fff }
+.cast .ch { height: 52px; aspect-ratio: auto; translate: none; background-size: auto calc(1.34 * var(--d)) }
+.cast .off { transform: scale(.3); opacity: 0 }
+.eg { --d: 48px }
+.eg .room { position: relative; inset: auto; height: 52px }
+.eg .ch { animation: none }
+.eg .pins, li .pins { padding: 6px; border-radius: 10px; background: #d8361a; box-shadow: inset 1px 2px 3px #6b1000a0 }
+.eg .pins, li .pins { --d: 42px }
+.eg .pins i, li .pins i { width: auto; border-radius: 50% }
+</style>
+</head>
+<body>
+<svg class="scene" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <path fill="#ffb02f" d="M0 800V430h70v-60h80v60h40V330l45-40 45 40v170h90V400h110v130h60V360h150v-70h60v70h70v130h50V380l60-50 60 50v90h80V350h90v70h50v-90h110v470Z"/>
+  <path fill="#ffe0a0" d="M60 190a26 26 0 0 1 30-34 40 40 0 0 1 74-4 30 30 0 0 1 46 38ZM880 130a22 22 0 0 1 26-28 34 34 0 0 1 62-4 26 26 0 0 1 40 32Z"/>
+  <path fill="#f79c25" d="M0 800V600c120-70 240-60 360-10s300 40 460-10 320-40 460 20v200Z"/>
+</svg>
+<div class="sun"></div>
+<header>
+  <button class="btn" id="how" data-label="how"><i>?</i><span data-t="how"></span></button>
+  <h1>Senha</h1>
+  <button class="btn" id="new"><span data-t="setup"></span></button>
+</header>
+<main></main>
+<footer></footer>
+<p class="note"></p>
+<p class="sr" aria-live="polite"></p>
+
+<dialog id="setup" aria-labelledby="t1"><form method="dialog">
+  <div class="bar"><h2 id="t1" tabindex="-1" autofocus data-t="setup"></h2><button type="button" class="x" data-label="close">×</button></div>
+  <div class="two words">
+    <fieldset><legend data-t="look"></legend><div class="seg"><label><input type="radio" name="look" value="house"><span data-t="house"></span></label><label><input type="radio" name="look" value="classic"><span data-t="classic"></span></label></div></fieldset>
+    <fieldset><legend data-t="lang"></legend><div class="seg"><label><input type="radio" name="lang" value="en" aria-label="English"><span>EN</span></label><label><input type="radio" name="lang" value="pt" aria-label="Português"><span>PT</span></label></div></fieldset>
+  </div>
+  <div class="cast" aria-hidden="true"></div>
+  <div class="two"><fieldset data-seg="colours,4,6"><legend data-t="colours"></legend></fieldset><fieldset data-seg="holes,4,6"><legend data-t="holes"></legend></fieldset></div>
+  <fieldset data-seg="tries,6,12"><legend data-t="tries"></legend></fieldset>
+  <label class="rep"><div><span data-t="repeats"></span><small></small></div><input type="checkbox" name="repeats"><i class="sw"></i></label>
+  <fieldset class="who"><legend class="sr" data-t="who"></legend><div class="seg">
+    <label><input type="radio" name="who" value="computer"><span data-t="computer"></span></label>
+    <label><input type="radio" name="who" value="friend"><span data-t="friend"></span></label></div></fieldset>
+  <button class="btn go" data-t="start"></button>
+</form></dialog>
+
+<dialog id="help" aria-labelledby="t2">
+  <div class="bar"><h2 id="t2" tabindex="-1" autofocus data-t="how"></h2><button class="x" data-label="close">×</button></div>
+  <p data-t="find"></p><div class="eg" data-eg="0123"></div>
+  <p data-t="attempt"></p><div class="eg" data-eg="0214" data-pins="1"></div>
+  <ul>
+    <li><span class="pins" style="--c:1"><i class="b"></i></span><span data-t="black"></span></li>
+    <li><span class="pins" style="--c:1"><i class="w"></i></span><span data-t="white"></span></li>
+  </ul>
+  <p data-t="never"></p>
+  <button class="btn go x2" data-t="got"></button>
+</dialog>
+<template id="trees">
+  <svg class="tree l" viewBox="0 0 130 260" aria-hidden="true"><path fill="#47182f" d="M80 120h10v140H80ZM30 190h7v70h-7Z"/><circle cx="85" cy="82" r="45" fill="#2f918a"/><path fill="#1d6d68" d="M116.8 50.2A45 45 0 0 1 53.2 113.8 60 60 0 0 0 116.8 50.2Z"/><circle cx="33" cy="172" r="29" fill="#dd3f27"/><path fill="#a82a1c" d="M53.5 151.5A29 29 0 0 1 12.5 192.5 39 39 0 0 0 53.5 151.5Z"/></svg>
+  <svg class="tree r" viewBox="0 0 90 180" aria-hidden="true"><path fill="#47182f" d="M41 90h8v90h-8Z"/><circle cx="45" cy="62" r="36" fill="#2f918a"/><path fill="#1d6d68" d="M70.5 36.5A36 36 0 0 1 19.5 87.5 48 48 0 0 0 70.5 36.5Z"/></svg>
+</template>
+
+<script>
+// added by script so a slow font server cannot keep the page blank
+document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', onload: () => document.fonts.load('40px Caprasimo').then(remould), href: 'https://fonts.googleapis.com/css2?family=Caprasimo&family=Outfit:wght@500;700&display=swap' }))
+const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)]
+const score = (code, guess) => {
+  const black = code.filter((c, i) => c === guess[i]).length
+  const both = [...new Set(code)].reduce((n, c) => n + Math.min(code.filter(x => x === c).length, guess.filter(x => x === c).length), 0)
+  return [black, both - black]
+}
+console.assert(score([0, 0, 1, 2], [0, 1, 0, 0]).join() === '1,2', 'score is wrong')
+
+// ---- words. A pair { house, classic } is for the look being worn
+const TEXT = {
+  en: {
+    setup: 'Setup', how: 'How to play', close: 'Close', look: 'Look', house: 'House', classic: 'Classic', lang: 'Language',
+    colours: 'Colours', holes: 'Holes', tries: 'Tries', repeats: 'Repeated colours', forced: 'Always on: more holes than colours',
+    who: 'Who hides the code', computer: 'Computer hides the code', friend: 'Friend sets the code', start: 'New game',
+    find: { house: 'Find who hides behind the curtains, in the right order. Say the code is', classic: 'Find the hidden colours, in the right order. Say the code is' },
+    attempt: 'and you try',
+    black: '<b>Black pin:</b> right colour, right hole. Here, the first one, red.',
+    white: '<b>White pin:</b> right colour, wrong hole. Here, the second and third, yellow and blue.',
+    never: 'Pins never say which hole they mean. The same colour can be in more than one hole, unless you turn repeated colours off.', got: 'Got it',
+    check: 'Check', hide: 'Hide', again: 'Play again', won: n => n === 1 ? 'Found in 1 try' : `Found in ${n} tries`, lost: 'Not this time',
+    tap: { house: n => `Who hides behind the curtains? Tap ${['four', 'five', 'six'][n - 4]} characters`, classic: () => 'Tap a colour' },
+    pick: { house: () => 'Friend’s turn: pick who hides, then tap Hide. No peeking!', classic: () => 'Friend, pick the code. No peeking!' }, passed: 'Hidden. Pass it over',
+    names: ['red', 'blue', 'yellow', 'green', 'pink', 'white', 'brown'], empty: 'empty', hidden: 'hidden',
+    pins: (b, w) => `${b} black, ${w} white`, code: 'Hidden code', row: n => `Row ${n}`, hole: n => `hole ${n}`, was: names => `The code was ${names}`,
+  },
+  pt: {
+    setup: 'Ajustes', how: 'Como jogar', close: 'Fechar', look: 'Visual', house: 'Prédio', classic: 'Clássico', lang: 'Idioma',
+    colours: 'Cores', holes: 'Posições', tries: 'Tentativas', repeats: 'Cores repetidas', forced: 'Sempre ligado: mais posições que cores',
+    who: 'Quem esconde a senha', computer: 'Computador esconde a senha', friend: 'Amigo escolhe a senha', start: 'Novo jogo',
+    find: { house: 'Descubra quem está atrás das cortinas, na ordem certa. Digamos que a senha seja', classic: 'Descubra as cores escondidas, na ordem certa. Digamos que a senha seja' },
+    attempt: 'e você tente',
+    black: '<b>Pino preto:</b> cor certa, posição certa. Aqui, o primeiro, vermelho.',
+    white: '<b>Pino branco:</b> cor certa, posição errada. Aqui, o segundo e o terceiro, amarelo e azul.',
+    never: 'Os pinos nunca dizem a que posição se referem. A mesma cor pode estar em mais de uma posição, a não ser que você desligue as cores repetidas.', got: 'Entendi',
+    check: 'Testar', hide: 'Pronto', again: 'Jogar de novo', won: n => n === 1 ? 'Descoberta em 1 tentativa' : `Descoberta em ${n} tentativas`, lost: 'Não foi dessa vez',
+    tap: { house: n => `Quem está atrás das cortinas? Toque em ${['quatro', 'cinco', 'seis'][n - 4]} personagens`, classic: () => 'Toque em uma cor' },
+    pick: { house: () => 'Vez do amigo: escolha quem se esconde e toque em Pronto. Sem espiar!', classic: () => 'Amigo, escolha a senha. Sem espiar!' }, passed: 'Senha escondida. Passe adiante',
+    names: ['vermelho', 'azul', 'amarelo', 'verde', 'rosa', 'branco', 'marrom'], empty: 'vazia', hidden: 'escondida',
+    pins: (b, w) => `${b} ${b === 1 ? 'preto' : 'pretos'}, ${w} ${w === 1 ? 'branco' : 'brancos'}`, code: 'Senha escondida', row: n => `Linha ${n}`, hole: n => `posição ${n}`, was: names => `A senha era ${names}`,
+  },
+}
+
+// ---- the cast: light comes from the upper left, body = shade colour + lit ellipse + highlight
+const ink = '#2b0f1e'
+const mouth = (y, ok) => `<g class="ok">${ok}</g><path class="yay" fill="${ink}" d="M35 ${y - 4}q15 5 30 0-1 17-15 17T35 ${y - 4}Z"/><path class="boo" d="M39 ${y + 5}q11-10 22 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`
+const line = (d, w = 4, c = ink) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
+const dot = (x, y, r, c = ink, ry = r) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${ry}" fill="${c}"/>`
+const eye = (x, y, r, dx = 0) => dot(x, y, r, '#fff', r * 1.12) + dot(x + dx, y + 1.5, r * .56) + dot(x + dx - 2, y - 1, r * .18, '#fff')
+const eyes = s => `<g class="eyes">${s}</g>`
+const CAST = [
+  { c: ['#f4482f', '#bd2a22', '#ff927a'],
+    body: 'M50 25C77 25 90 45 90 67S75 98 50 98 10 88 10 67 23 25 50 25Z',
+    back: '<path fill="#fff1d9" d="M20 46C8 34 6 16 13 3c5 13 15 19 28 24Z"/><path fill="#dcb486" d="M80 46c12-12 14-30 7-43-5 13-15 19-28 24Z"/>',
+    face: eyes(eye(35, 57, 9.5, 2) + eye(65, 57, 9.5, -2)) + line('M22 43l20 7M78 43l-20 7', 6, '#7d1518') + mouth(77, line('M36 76q15 9 29-3') + '<path fill="#fff" d="M54 79l8-3-2 9Z"/>') },
+  { c: ['#3795ee', '#1f63bb', '#93cdff'],
+    body: 'M11 60C11 37 27 24 50 24S89 37 89 60V88Q89 98 79 98 69 98 66 93H34Q31 98 21 98 11 98 11 88Z',
+    back: line('M50 27Q46 14 57 8', 5, '#1f63bb') + dot(60, 6, 8, '#3795ee') + dot(57, 3, 2.6, '#cfe9ff'),
+    face: eyes(eye(50, 53, 18, 1)) + mouth(80, line('M42 80q8 5 16 0')) },
+  { c: ['#ffcd2e', '#e6930f', '#fff0a6'],
+    body: 'M50 25C76 25 87 44 87 64S73 95 50 95 13 84 13 64 24 25 50 25Z',
+    back: '<path fill="#e6930f" d="M38 92v7m-7 0h14M62 92v7m-7 0h14" stroke="#e0671c" stroke-width="5" stroke-linecap="round"/><path fill="#ffcd2e" d="M17 58Q-4 58 2 76q10 6 20 0Z"/><path fill="#e6930f" d="M83 58q21 0 15 18-10 6-20 0Z"/><path fill="#ffcd2e" d="M45 29Q31 18 34 4q10 3 14 13 1-13 12-18 5 11-2 19 7-4 13-1-3 10-15 13Z"/>',
+    face: eyes(dot(32, 53, 6.5) + dot(30, 50.5, 2, '#fff') + dot(68, 53, 6.5) + dot(66, 50.5, 2, '#fff')) + dot(23, 66, 6, '#ff9d3c', 4) + dot(77, 66, 6, '#e87a1e', 4)
+      + `<path class="yay" fill="${ink}" d="M38 63q12 8 24 0-2 20-12 20T38 63Z"/><path fill="#f2661f" d="M36 64q14-15 28 0-14 9-28 0Z"/><path class="ok" fill="#c9480f" d="M40 66q10 6 20 0-3 9-10 9t-10-9Z"/><g class="boo">${line('M24 42l14-5M76 42l-14-5')}</g>` },
+  { c: ['#62c04a', '#33862f', '#b5ea8e'],
+    body: 'M50 29C66 29 70 41 79 54 93 74 88 98 50 98S7 74 21 54C30 41 34 29 50 29Z',
+    back: line('M50 32V18', 6, '#33862f') + '<path fill="#8fdc63" d="M50 21C36 25 18 18 14 1 34-4 50 4 50 21Z"/><path fill="#3f9a38" d="M50 21c14 4 32-3 36-20C66-4 50 4 50 21Z"/>',
+    face: eyes(eye(36, 62, 10, 1) + eye(64, 62, 10, -1) + '<path fill="#33862f" d="M25 62a11 12 0 0 1 22 0ZM53 62a11 12 0 0 1 22 0Z"/>') + dot(24, 76, 5.5, '#3f9a38', 3.6) + dot(76, 76, 5.5, '#2a7428', 3.6) + mouth(80, line('M42 79q8 7 16 0')) },
+  { c: ['#ff86b5', '#d64c87', '#ffcfe1'],
+    body: 'M50 36C76 36 88 51 88 70S75 98 50 98 12 89 12 70 24 36 50 36Z',
+    back: '<path fill="#ff86b5" d="M26 48C14 26 16-6 29-7 43-8 47 20 45 40Z"/><path fill="#d64c87" d="M30 38C23 22 25 3 30 3c6 0 9 18 8 33Z"/><path fill="#ff86b5" d="M55 41C54 18 62 2 74 0 92-1 102 20 97 34 86 34 79 26 75 23c-1 8-1 16-3 22Z"/><path fill="#d64c87" d="M97 34C86 34 79 26 75 23c4-6 20-8 22 11Z"/>',
+    face: eyes(dot(34, 63, 6, ink, 7.5) + dot(32, 60, 2.2, '#fff') + dot(66, 63, 6, ink, 7.5) + dot(64, 60, 2.2, '#fff') + line('M26 57l-5-4M74 57l5-4', 3)) + dot(24, 76, 6, '#ff5c97', 4) + dot(76, 76, 6, '#c13a74', 4) + dot(50, 70, 4, '#a82a5e', 3) + mouth(80, '<path fill="#fff" d="M45 78h10v8q-5 3-10 0Z"/>' + line('M40 76q5 5 10 0 5 5 10 0', 3)) },
+  { c: ['#fff9ee', '#c9bbcf', '#ffffff'],
+    body: 'M13 90V56C13 33 29 19 47 19 57 19 60 11 54 3 71 5 77 16 73 25 82 32 87 43 87 56V90Q81 102 74 95 68 88 62 94 56 101 50 94 44 88 38 94 32 101 26 95 19 88 13 90Z',
+    back: dot(9, 66, 8, '#fff9ee', 6) + dot(91, 66, 8, '#c9bbcf', 6),
+    face: eyes(dot(37, 50, 6, ink, 9) + dot(35, 46, 2, '#fff') + dot(63, 50, 6, ink, 9) + dot(61, 46, 2, '#fff')) + dot(26, 63, 6, '#ffb9ae', 4) + dot(74, 63, 6, '#d99aa8', 4) + mouth(71, dot(50, 69, 5, ink, 6.5)) },
+]
+document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${CAST.map(({ c, body, back }, i) => `
+  <clipPath id="k${i}"><path d="${body}"/></clipPath>
+  <g id="b${i}">${back}<g clip-path="url(#k${i})"><path fill="${c[1]}" d="M0 0h100v110H0Z"/><ellipse cx="38" cy="50" rx="46" ry="43" fill="${c[0]}"/><ellipse cx="29" cy="42" rx="9" ry="5" transform="rotate(-42 29 42)" fill="${c[2]}"/></g></g>`).join('')}</defs></svg>`)
+const who = (c, cls = '') => `<svg class="ch ${cls}" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><use href="#b${c}"/>${CAST[c].face}</svg>`
+// every curtain shows the same pair of eyes, so it tells nothing
+const CURTAIN = `<svg class="peek" viewBox="0 0 100 100" aria-hidden="true">${eyes(eye(39, 54, 9, 0) + eye(61, 54, 9, 0))}</svg>
+  <svg class="curtain" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${['l', 'r'].map(s => `<g class="${s}"><g${s === 'r' ? ' transform="matrix(-1 0 0 1 100 0)"' : ''}>
+  <path fill="${s === 'l' ? '#e8492e' : '#cf3a24'}" d="M0 0H51C51 26 24 34 24 53S44 80 42 100H0Z"/><path fill="#a82a1c" d="M10 0h7C17 40 8 50 10 100H4C3 50 11 40 10 0ZM30 0h7C35 32 14 38 14 56S25 84 24 100H18C18 84 8 74 8 56S29 32 30 0Z"/></g></g>`).join('')}</svg>`
+const CAT = `<svg class="cat" viewBox="0 0 60 60"><path fill="none" stroke="${ink}" stroke-width="6" stroke-linecap="round" d="M44 55q16 0 12-13-3-9 1-14"/><path fill="${ink}" d="M14 60C12 44 17 36 17 32 9 28 8 18 11 5l9 7h10l9-7c3 13 2 23-6 27 8 6 15 16 13 28Z"/>${eyes(dot(19.5, 20, 3, '#ffd781') + dot(30.5, 20, 3, '#ffd781') + dot(20, 20.5, 1.2) + dot(31, 20.5, 1.2))}</svg>`
+
+// ---- the classic look's plastic: a height map goes in, lit glossy plastic comes out. Runs once per game, look or resize, never per frame
+const IVORY = [255, 241, 216], TOMATO = [236, 62, 28], DARK = [92, 44, 22]
+const map = (w, h) => ({ w, h, H: new Float32Array(w * h), rgb: new Float32Array(w * h * 3), a: new Float32Array(w * h), dull: new Float32Array(w * h) })
+// Raise (or sink) a rounded box with a quarter-round edge. A circle is a box with r = w / 2.
+function press(m, { x, y, w, h, r }, lift, bevel, rgb) {
+  r = Math.min(r, w / 2, h / 2)
+  for (let py = Math.max(0, Math.floor(y)); py < Math.min(m.h, y + h); py++) for (let px = Math.max(0, Math.floor(x)); px < Math.min(m.w, x + w); px++) {
+    const qx = Math.abs(px + .5 - x - w / 2) - w / 2 + r, qy = Math.abs(py + .5 - y - h / 2) - h / 2 + r
+    const ox = Math.max(qx, 0), oy = Math.max(qy, 0)
+    const inside = r - Math.sqrt(ox * ox + oy * oy) - Math.min(Math.max(qx, qy), 0) + .5
+    if (inside <= 0) continue
+    const i = py * m.w + px, t = Math.min(1, inside / bevel), cover = Math.min(1, inside)
+    m.H[i] += lift * Math.sqrt(t * (2 - t))
+    m.a[i] = Math.max(m.a[i], cover)
+    if (lift < 0) m.dull[i] = Math.max(m.dull[i], cover) // light does not glint inside a hole
+    if (rgb) for (let k = 0; k < 3; k++) m.rgb[i * 3 + k] += (rgb[k] - m.rgb[i * 3 + k]) * cover
+  }
+}
+// Raise whatever `draw` paints on a 2D context; the mask is softened so its edges look moulded.
+function emboss(m, draw, lift, soft, rgb) {
+  const c = new OffscreenCanvas(m.w, m.h).getContext('2d')
+  draw(c)
+  const px = c.getImageData(0, 0, m.w, m.h).data
+  let a = Float32Array.from(m.a, (_, i) => px[i * 4 + 3] / 255)
+  if (rgb) a.forEach((v, i) => { for (let k = 0; k < 3; k++) m.rgb[i * 3 + k] += (rgb[k] - m.rgb[i * 3 + k]) * v })
+  for (const step of [1, m.w, 1, m.w]) a = a.map((_, i) => { let s = 0; for (let k = -soft; k <= soft; k++) s += a[i + k * step] || 0; return s / (2 * soft + 1) })
+  a.forEach((v, i) => m.H[i] += lift * v)
+}
+const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) } // a > b falls instead of rises
+
+// How sunny a point of the page is: the same 120deg window bars as the body background
+// (the window size is read once, not per pixel: that getter is slow)
+const sun = (W = innerWidth, H = innerHeight) => (x, y) => {
+  const t = ((x - W / 2) * .866 + (y - H / 2) * .5) / (W * .866 + H * .5) + .5
+  return 1 - .15 * (smooth(.185, .17, t) + smooth(.4, .415, t) * smooth(.46, .445, t) + smooth(.69, .705, t))
+}
+// One key light from the top left with a softbox reflection, one warm bounce from the table at the bottom right.
+function shoot(m, reach, { ground = 0, shine = () => 1 } = {}) {
+  const { w, h, H, rgb, a, dull } = m, img = new ImageData(w, h), out = img.data, step = reach / 10
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const gx = (H[x < w - 1 ? i + 1 : i] - H[x ? i - 1 : i]) / 2, gy = (H[y < h - 1 ? i + w : i] - H[y ? i - w : i]) / 2
+    const nz = 1 / Math.sqrt(1 + gx * gx + gy * gy), nx = -gx * nz, ny = -gy * nz
+    let block = 0
+    for (let k = 1; k <= 10; k++) {
+      const sx = Math.round(x - k * step * .6), sy = Math.round(y - k * step * .8)
+      if (sx < 0 || sy < 0) break
+      block = Math.max(block, H[sy * w + sx] - H[i] - k * step * .75)
+    }
+    const shadow = Math.min(1, block / (reach * .22))
+    const lit = .4 + .6 * Math.max(0, (-.42 * nx - .56 * ny + .72 * nz) / .72) * (1 - .8 * shadow)
+    const toward = -2 * nz * (.6 * nx + .8 * ny), across = 2 * nz * (.8 * nx - .6 * ny)
+    const box = smooth(.42, .5, toward) * smooth(.93, .85, toward) * smooth(.5, .4, Math.abs(across)) * (1 - shadow) * (1 - dull[i])
+    const bounce = smooth(.35, 1, -toward) * .34
+    const day = shine(x, y) * (1.06 - .2 * (x / w + y / h) / 2) // light falls off across the piece
+    for (let k = 0; k < 3; k++) {
+      const c = rgb[i * 3 + k] / 255, v = c * c * lit * (1 - (1 - day) * [.55, 1, 1.5][k]) + box * .8 + bounce * [1, .5, .12][k] * (.25 + c)
+      out[i * 4 + k] = 255 * Math.sqrt(Math.min(1, v)) * a[i] + [96, 34, 0][k] * (1 - a[i])
+    }
+    out[i * 4 + 3] = 255 * Math.max(a[i], ground * shadow)
+  }
+  return img
+}
+// Give an element a moulded body, `extra` adds the details in canvas pixels. A piece that has not changed keeps its plastic for the next game
+let moulded = {}
+function mould(el, rgb, extra) {
+  const width = el.offsetWidth, height = el.offsetHeight, { left, top } = el.getBoundingClientRect() // offset sizes ignore the open lid's rotation
+  if (!width) return // hidden page: resize paints it later
+  const name = el.id || el.className, key = [width, height, left, top, devicePixelRatio, S.tries, S.holes, $$('.pick', el).length].join()
+  if (moulded[name]?.key === key) { if (el.firstChild !== moulded[name].canvas) el.prepend(moulded[name].canvas); return }
+  const s = Math.min(Math.max(2, devicePixelRatio), Math.sqrt((innerWidth < 900 ? 1.2e6 : 2.6e6) / (width * height))) // pixel budget: a phone paints about a million
+  const canvas = document.createElement('canvas')
+  $(':scope > canvas', el)?.remove()
+  el.prepend(canvas)
+  moulded[name] = { key, canvas }
+  const m = map(canvas.width = Math.round(width * s), canvas.height = Math.round(height * s))
+  const r = parseFloat(getComputedStyle(el).borderRadius) * s
+  press(m, { x: 0, y: 0, w: m.w, h: m.h, r }, 7 * s, 8 * s, rgb)
+  extra?.(m, s, (e, grow = 0) => { const b = e.getBoundingClientRect(); return { x: (b.left - left - grow) * s, y: (b.top - top - grow) * s, w: (b.width + 2 * grow) * s, h: (b.height + 2 * grow) * s, r: 1e9 } })
+  const light = sun()
+  canvas.getContext('2d').putImageData(shoot(m, 16 * s, { shine: (x, y) => light(left + x / s, top + y / s) }), 0, 0)
+}
+const round = (b, size) => ({ x: b.x + (b.w - size) / 2, y: b.y + (b.h - size) / 2, w: size, h: size, r: size / 2 })
+
+function mouldBoard() {
+  mould($('.board'), IVORY, (m, s, at) => {
+    press(m, { ...at($('.top .plate'), -3), r: 14 * s }, -6 * s, 5 * s, [244, 204, 140]) // the well under the cover
+    const pins = $$('.rows .pins').map(e => at(e)), a = pins[0], z = pins.at(-1)
+    const x = Math.min(a.x, z.x), y = Math.min(a.y, z.y), cell = Math.min(a.w, a.h)
+    press(m, { x, y, w: Math.max(a.x + a.w, z.x + z.w) - x, h: Math.max(a.y + a.h, z.y + z.h) - y, r: cell * .22 }, -3 * s, 3 * s, TOMATO)
+    for (const e of $$('.rows .floor + .floor')) { // a groove between two tries
+      const b = at(e, -3), g = 2.4 * s
+      press(m, b.h > b.w ? { ...b, x: b.x - g * 1.5, w: g } : { ...b, y: b.y + b.h + g / 2, h: g }, -1.6 * s, g / 2)
+    }
+    for (const e of $$('.board .win')) {
+      const b = at(e), c = Math.min(b.w, b.h)
+      press(m, round(b, c * .8), -c * .07, c * .3)
+      press(m, round(b, c * .36), -c * .3, c * .1, DARK)
+    }
+    for (const e of $$('.rows .pins i')) { const b = at(e); press(m, round(b, b.w * .5), -b.w * .24, b.w * .25, [90, 14, 4]) }
+  })
+  for (const b of $$('header .btn')) mould(b, IVORY)
+  mould($('.lid'), TOMATO, (m, s) => {
+    const tall = m.h > m.w, short = Math.min(m.w, m.h)
+    emboss(m, c => {
+      c.translate(m.w / 2, m.h / 2)
+      if (tall) c.rotate(-Math.PI / 2)
+      c.font = `${short * .72}px Caprasimo, "Cooper Black", Georgia, serif`
+      c.textAlign = 'center'; c.textBaseline = 'middle'
+      c.fillText('Senha', 0, short * .02)
+    }, short * .042, Math.round(short * .026), [255, 214, 120])
+  })
+}
+function mouldFooter() {
+  if (playing()) mould($('.tray'), IVORY, (m, s, at) => { for (const e of $$('.pick')) { const b = at(e); press(m, round(b, Math.min(b.w, b.h) * .95), -5 * s, 7 * s) } })
+  else mould($('.end span'), IVORY)
+  mould($('.check, .again'), TOMATO)
+}
+
+const PEGS = [ // colour, relief colour, symbol on a 24 unit square. Same order as the cast, only the last one differs: a white peg would be lost on ivory
+  [[226, 20, 36], [255, 214, 206], 'M12 20.5C2 13.500 2.500 5 7.700 5 10.300 5 12 7 12 8.500 12 7 13.700 5 16.300 5 21.500 5 22 13.500 12 20.500Z'],
+  [[14, 108, 236], [206, 230, 255], 'M5 5h14v14H5Z'],
+  [[255, 200, 0], [196, 88, 0], 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 3.600a5.400 5.400 0 1 1 0 10.800 5.400 5.400 0 0 1 0-10.800Z'],
+  [[10, 158, 74], [206, 250, 214], 'M12 4 21 19.500H3Z'],
+  [[255, 98, 160], [255, 240, 246], 'M12 2.500l2.900 6.100 6.600.9-4.800 4.600 1.200 6.600L12 17.500l-5.900 3.200 1.200-6.600L2.500 9.500l6.600-.9Z'],
+  [[104, 48, 24], [255, 206, 140], 'M9.200 4h5.600v5.200H20v5.600h-5.200V20H9.200v-5.200H4V9.200h5.200Z'],
+]
+function sprite(rgb, symbol, relief) {
+  const n = 216, R = n / 3 * .985, m = map(n, n), disc = { x: n / 2 - R, y: n / 2 - R, w: 2 * R, h: 2 * R, r: R }
+  press(m, disc, symbol ? R * .5 : R * .85, symbol ? R * .42 : R, rgb)
+  if (symbol) emboss(m, c => {
+    const k = R / 24 * 1.3
+    c.translate(n / 2 - 12 * k, n / 2 - 12 * k); c.scale(k, k)
+    c.lineWidth = 1.5; c.lineJoin = 'round'
+    const p = new Path2D(symbol)
+    c.fill(p); c.stroke(p)
+  }, R * .09, 2, relief)
+  const c = document.createElement('canvas')
+  c.width = c.height = n
+  c.getContext('2d').putImageData(shoot(m, R * .75, { ground: .5 }), 0, 0)
+  return `url(${c.toDataURL()})`
+}
+// pegs and pins are photographed once, the first time the board comes out, and reused as background images
+let photos
+const photograph = () => { photos ??= $('#css-classic').append(PEGS.map(([rgb, relief, symbol], i) => `.c${i}{background-image:${sprite(rgb, symbol, relief)}}`).join('')
+  + `.pins .b::before{background-image:${sprite([34, 26, 26])}}.pins .w::before{background-image:${sprite([246, 243, 238])}}`) ?? true }
+
+// ---- state and rules, the same for both looks. phase: set (a friend picks the code), play, won, lost
+const S = { look: 'house', lang: /^pt/i.test(navigator.language) ? 'pt' : 'en', tries: 10, colours: 6, holes: 4, repeats: true, wants: true, friend: false, code: [], rows: [], draft: [], sel: -1, phase: 'play' }
+const t = key => { const v = TEXT[S.lang][key]; return v[S.look] ?? v }
+const nameOf = c => t('names')[c === 5 && S.look === 'classic' ? 6 : c]
+window.senha = { S, score, t }
+const rand = n => Math.floor(Math.random() * n)
+const blank = () => Array(S.holes).fill(null)
+const playing = () => S.phase === 'play' || S.phase === 'set'
+const target = () => S.draft[S.sel] === null ? S.sel : S.draft.indexOf(null)
+const say = text => { $('.sr[aria-live]').textContent = text }
+const sayHole = i => say(`${t('hole')(i + 1)}, ${S.draft[i] === null ? t('empty') : nameOf(S.draft[i])}`)
+
+function start(setup) {
+  Object.assign(S, setup, { rows: [], sel: -1 })
+  const bag = [...Array(S.colours).keys()]
+  S.code = S.friend ? [] : blank().map(() => S.repeats ? rand(S.colours) : bag.splice(rand(bag.length), 1)[0])
+  S.draft = blank()
+  S.phase = S.friend ? 'set' : 'play'
+  build()
+  say(`${t('start')}. ${hint()}`)
+}
+function put(c) {
+  const i = target()
+  if (!playing() || i < 0 || c >= S.colours || taken(c)) return
+  S.draft[i] = c
+  S.sel = -1
+  sayHole(i)
+  paint()
+}
+const taken = c => S.phase === 'set' && !S.repeats && S.draft.includes(c)
+function clear(i, sel) {
+  const had = S.draft[i] !== null
+  S.draft[i] = null
+  S.sel = sel
+  if (had) sayHole(i)
+  paint()
+}
+let ended = -1e9
+function check() {
+  if (!playing() || S.draft.includes(null)) return
+  const guess = S.draft
+  S.draft = blank()
+  if (S.phase === 'set') {
+    S.code = guess
+    S.phase = 'play'
+    say(t('passed'))
+  } else {
+    S.rows.push(guess)
+    const [b, w] = score(S.code, guess)
+    if (b === S.holes) S.phase = 'won'
+    else if (S.rows.length === S.tries) S.phase = 'lost'
+    say(`${t('row')(S.rows.length)}: ${t('pins')(b, w)}. ${playing() ? '' : `${result()}. ${t('was')(S.code.map(nameOf).join(', '))}`}`)
+    if (!playing()) ended = performance.now()
+    if (S.phase === 'won') party()
+  }
+  paint()
+}
+const result = () => S.phase === 'lost' ? t('lost') : t('won')(S.rows.length)
+function hint() {
+  if (S.phase === 'set') return t('pick')()
+  if (!playing()) return ''
+  if (S.rows.length) return S.look === 'classic' ? t('pins')(...score(S.code, S.rows.at(-1))) : ''
+  return S.draft.some(c => c !== null) ? '' : S.friend ? t('passed') : t('tap')(S.holes)
+}
+
+// ---- drawing. dress() puts on a look and a language, build() makes the board once per game, paint() touches only what changed.
+// Both looks use the same page: .floor > .win + .plate, first the code and then the tries from the bottom up, and a footer
+const note = $('.note')
+const LOOKS = {
+  house: {
+    sky: '#ffbf47', piece: who, corner: CAT,
+    frame: (top, rows) => `${top}<div class="cornice"></div><div class="wall">${rows}</div>${$('#trees').innerHTML}`,
+    built() { $('main').append(note); $$('.top .room').forEach(r => r.insertAdjacentHTML('beforeend', CURTAIN)) },
+  },
+  classic: {
+    sky: '#ffae12', piece: c => `<i class="ch c${c}"></i>`, corner: '<div class="lid"></div>',
+    frame: (top, rows) => `<div class="board">${top}<div class="rows">${rows}<div class="clip"></div></div></div>`,
+    built() { $('#new').before(note); mouldBoard() },
+    footer: mouldFooter,
+  },
+}
+const look = () => LOOKS[S.look]
+const pins = ([b, w]) => `<span class="pins" style="--c:${Math.ceil(S.holes / 2)}" role="img" aria-label="${t('pins')(b, w)}">${blank().map((_, i) => `<i style="--i:${i}" class="${i < b ? 'b' : i < b + w ? 'w' : ''}"></i>`).join('')}</span>`
+const checkButton = () => `<button class="btn go check">${t(S.phase === 'set' ? 'hide' : 'check')}</button>`
+
+function dress() {
+  document.documentElement.lang = S.lang === 'pt' ? 'pt-BR' : 'en'
+  $('meta[name=theme-color]').content = look().sky
+  for (const id in LOOKS) $(`#css-${id}`).media = id === S.look ? 'all' : 'not all'
+  if (S.look === 'classic') photograph()
+  $$('[data-t]').forEach(el => { el.innerHTML = t(el.dataset.t) })
+  $$('[data-label]').forEach(el => { el.ariaLabel = t(el.dataset.label) })
+  $('.cast').innerHTML = CAST.map((_, c) => look().piece(c)).join('')
+  $$('.eg').forEach(el => { el.innerHTML = [...el.dataset.eg].map(c => `<span class="room" role="img" aria-label="${nameOf(c)}">${look().piece(+c)}</span>`).join('') + (el.dataset.pins ? `<span class="pins" style="--c:2" role="img" aria-label="${t('pins')(1, 2)}"><i class="b"></i><i class="w"></i><i class="w"></i><i></i></span>` : '') })
+  build()
+}
+const floor = (cls, label, num) => `<section class="floor ${cls}" style="--z:${S.tries + 1 - num}" aria-label="${label}"><span class="num" aria-hidden="true">${num}</span>${blank().map((_, i) => `<button class="win" style="--i:${i}"><span class="room"></span></button>`).join('')}<div class="plate"></div></section>`
+function build() {
+  document.body.style = `--n:${S.holes};--t:${S.tries};--k:${S.colours};--pc:${Math.ceil(S.holes / 2)}`
+  $('main').className = S.look
+  $('main').innerHTML = look().frame(floor('top', t('code'), ''), Array.from({ length: S.tries }, (_, r) => floor('', t('row')(r + 1), r + 1)).join(''))
+  delete $('footer').dataset.key
+  paint()
+  look().built()
+}
+const set = (el, key, html) => { if (el.dataset.key !== key) { el.dataset.key = key; el.innerHTML = html(); return true } }
+function paint() {
+  const live = S.phase === 'set' ? 0 : S.phase === 'play' ? S.rows.length + 1 : -1, house = S.look === 'house'
+  const next = target(), had = document.activeElement !== document.body
+  document.body.dataset.phase = S.phase
+  document.body.style.setProperty('--at', S.rows.length - !playing())
+  $('.sun').style.setProperty('--used', S.rows.length / S.tries)
+  $$('.floor').forEach((f, k) => { // k 0 is the code, k 1.. are the tries
+    const on = k === live, seen = k ? S.rows[k - 1] : playing() ? null : S.code
+    const line = on ? S.draft : seen || blank()
+    f.classList.toggle('now', on)
+    f.classList.toggle('later', k > 0 && !on && !seen)
+    f.classList.toggle('open', !k && (on || !playing()))
+    if (!k) f.style.setProperty('--wait', on ? '0ms' : S.holes * 130 + 300 + 'ms')
+    $$('.win', f).forEach((w, i) => {
+      const c = line[i]
+      w.disabled = !on
+      w.classList.toggle('next', on && i === next)
+      w.ariaLabel = `${k ? t('row')(k) : t('code')}, ${t('hole')(i + 1)}, ${c === null ? t(k || on ? 'empty' : 'hidden') : nameOf(c)}`
+      if (w.dataset.c !== String(c)) {
+        w.dataset.c = c
+        $('.room > .ch', w)?.remove()
+        if (c !== null) $('.room', w).insertAdjacentHTML('afterbegin', look().piece(c))
+      }
+    })
+    $('.plate', f).ariaHidden = !(on && house) && !(k && seen)
+    const plate = on && house ? 'check' : !k ? 'corner' : seen ? 'pins' : 'empty' // the house has its Check button on the floor in play
+    set($('.plate', f), plate, () => plate === 'check' ? checkButton() : k ? pins(seen ? score(S.code, seen) : [0, 0]) : look().corner)
+  })
+  if (set($('footer'), !playing() ? S.phase : house ? 'tray' : 'tray ' + S.phase, () => playing()
+    ? `<div class="tray" style="--cols:${S.colours === 4 ? 2 : 3}">${CAST.slice(0, S.colours).map((_, c) => `<button class="pick" style="--i:${c}" data-c="${c}" aria-label="${nameOf(c)}">${look().piece(c)}<b aria-hidden="true">${c + 1}</b></button>`).join('')}</div>${house ? '' : checkButton()}`
+    : `<div class="end"><span>${result()}</span><button class="btn go again">${t('again')}</button></div>`)) look().footer?.()
+  const btn = $('.check')
+  if (btn) btn.disabled = next >= 0
+  $$('.pick').forEach((p, c) => { p.disabled = taken(c) })
+  note.textContent = hint()
+  const at = document.activeElement
+  if (had && (at === document.body || at.disabled)) $('.now .next, .check, .again').focus({ preventScroll: true }) // the button it was on is gone
+  try { localStorage.senha = JSON.stringify(S) } catch {}
+}
+function party() {
+  const bits = Array.from({ length: 36 }, (_, i) => `<i style="left:${rand(100)}%;background:${CAST[i % 6].c[0]};--x:${rand(120) - 60}px;--a:${rand(1400) - 700}deg;animation-delay:${900 + rand(1400)}ms"></i>`).join('')
+  document.body.insertAdjacentHTML('beforeend', `<div class="party" aria-hidden="true">${bits}</div>`)
+  setTimeout(() => $('.party')?.remove(), 5200)
+}
+
+// ---- input
+document.addEventListener('click', e => {
+  const b = e.target.closest('button')
+  if (e.target.matches('dialog')) { // only the backdrop closes it, not a near miss on its own padding
+    const r = e.target.getBoundingClientRect()
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close()
+    return
+  }
+  if (!b) return
+  if (e.detail) b.blur() // after a click or tap, Enter must mean Check, not this button again
+  if (b.matches('.x, .x2')) return b.closest('dialog').close()
+  if (b.matches('.pick')) put(+b.dataset.c)
+  else if (b.matches('.win')) { const i = $$('.win', b.parentNode).indexOf(b); clear(i, i) }
+  else if (b.matches('.check')) check()
+  else if (b.matches('.again')) { if (performance.now() - ended > 900) start() } // it is still on its way in, and the board has it where Check was
+  else if (b.id === 'how') $('#help').showModal()
+  else if (b.id === 'new') openSetup()
+})
+document.addEventListener('keydown', e => {
+  if ($('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return
+  if (e.key === 'Enter' && e.repeat) return e.preventDefault()
+  if (e.key >= '1' && e.key <= '6') put(e.key - 1)
+  else if (e.key === 'Backspace' && playing()) {
+    const last = S.draft.findLastIndex(c => c !== null)
+    if (last >= 0) clear(last, -1)
+  }
+  else if (e.key === 'Enter' && playing() && !S.draft.includes(null) && !e.target.closest('#how, #new')) {
+    e.preventDefault()
+    check()
+  }
+})
+let resized
+addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(remould, 120) })
+function remould() { moulded = {}; if (S.look === 'classic') { mouldBoard(); mouldFooter() } }
+
+// ---- setup dialog. Look and language change at once, the rest waits for a new game
+const form = $('#setup form')
+let wants = true // the player's own choice, kept while repeats are forced on
+$$('[data-seg]').forEach(f => {
+  const [name, lo, hi] = f.dataset.seg.split(',')
+  let html = ''
+  for (let v = +lo; v <= hi; v++) html += `<label><input type="radio" name="${name}" value="${v}"><span>${v}</span></label>`
+  f.insertAdjacentHTML('beforeend', `<div class="seg">${html}</div>`)
+})
+function syncSetup() {
+  const forced = +form.holes.value > +form.colours.value
+  form.repeats.disabled = forced
+  form.repeats.checked = forced || wants
+  $('.rep small').textContent = forced ? t('forced') : ''
+  $$('.cast .ch').forEach((el, c) => el.classList.toggle('off', c >= form.colours.value))
+}
+function openSetup() {
+  for (const k of ['look', 'lang', 'tries', 'colours', 'holes']) form[k].value = S[k]
+  form.who.value = S.friend ? 'friend' : 'computer'
+  wants = S.wants
+  syncSetup()
+  $('#setup').showModal()
+}
+form.addEventListener('change', ({ target: el }) => {
+  if (el === form.repeats) wants = el.checked
+  if (el.name === 'look' || el.name === 'lang') { S[el.name] = el.value; dress() }
+  syncSetup()
+})
+// click, not submit: a sandboxed frame may block form submission
+$('#setup .go').addEventListener('click', e => {
+  e.preventDefault()
+  $('#setup').close()
+  start({ tries: +form.tries.value, colours: +form.colours.value, holes: +form.holes.value, repeats: form.repeats.checked, wants, friend: form.who.value === 'friend' })
+  if (e.detail) document.activeElement.blur()
+  else $('.now .next').focus({ preventScroll: true })
+})
+
+// now and then somebody blinks
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
+  const all = $$('.house .eyes, .tray .eyes')
+  all[rand(all.length)]?.animate([{ transform: 'none' }, { transform: 'scaleY(.08)' }, { transform: 'none' }], 200)
+}, 500)
+
+try {
+  const s = { ...S, ...JSON.parse(localStorage.senha) }
+  if (!LOOKS[s.look] || !TEXT[s.lang] || s.draft.length !== s.holes || !(s.phase === 'set' || s.code.length === s.holes)) throw 0
+  Object.assign(S, s)
+  dress()
+} catch {
+  start()
+  dress()
+}
+</script>
+</body>
+</html>
