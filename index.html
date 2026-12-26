@@ -45,8 +45,8 @@
 
 <dialog id="help" aria-labelledby="t2">
   <div class="bar"><h2 id="t2" tabindex="-1" autofocus data-t="how"></h2><button class="x" data-label="close">×</button></div>
-  <p data-t="find"></p><div class="eg" data-eg="0123"></div>
-  <p data-t="attempt"></p><div class="eg" data-eg="0214" data-pins="1"></div>
+  <p data-t="find"></p><div class="eg" id="example-code"></div>
+  <p data-t="attempt"></p><div class="eg" id="example-try"></div>
   <ul>
     <li><span class="pins" style="--c:1"><i class="b"></i></span><span data-t="black"></span></li>
     <li><span class="pins" style="--c:1"><i class="w"></i></span><span data-t="white"></span></li>
@@ -59,6 +59,6 @@
   <svg class="tree r" viewBox="0 0 90 180" aria-hidden="true"><path fill="#47182f" d="M41 90h8v90h-8Z"/><circle cx="45" cy="62" r="36" fill="#2f918a"/><path fill="#1d6d68" d="M70.5 36.5A36 36 0 0 1 19.5 87.5 48 48 0 0 0 70.5 36.5Z"/></svg>
 </template>
 
-<script type="module" src="./src/main.js"></script>
+<script type="module" src="./src/main.ts"></script>
 </body>
 </html>
