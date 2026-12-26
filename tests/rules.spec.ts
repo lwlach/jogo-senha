@@ -35,14 +35,17 @@ test('scoring agrees with striking pegs off by hand, for every pair of 3 colours
 
 test('a code uses only the colours in play, and repeats them only when allowed', () => {
   let repeated = 0
+  const seen = new Set<number>()
   for (let i = 0; i < 300; i++) {
     const { code } = game({ colours: 4 })
     expect([...code].sort()).toEqual([0, 1, 2, 3])
+    for (const c of game().code) seen.add(c)
     const free = game({ colours: 5, holes: 6, repeats: true }).code
     expect(free.length).toBe(6)
     expect(free.every(c => c >= 0 && c < 5)).toBe(true)
     if (new Set(game({ repeats: true }).code).size < 4) repeated++
   }
+  expect(seen.size).toBe(6)
   expect(repeated).toBeGreaterThan(100) // about 72% of them do
 })
 
@@ -120,6 +123,12 @@ test('only a whole game is taken up again', () => {
   expect(isWhole({ ...g, draft: [null] })).toBe(false)
   expect(isWhole({ ...g, code: [] })).toBe(false)
   expect(isWhole({ ...g, phase: 'over' as any })).toBe(false)
+})
+
+test('singular and plural', () => {
+  expect([TEXT.en.pins(1, 2), TEXT.pt.pins(1, 2), TEXT.pt.pins(2, 1)]).toEqual(['1 black, 2 white', '1 preto, 2 brancos', '2 pretos, 1 branco'])
+  expect([1, 2].map(TEXT.en.won)).toEqual(['Found in 1 try', 'Found in 2 tries'])
+  expect([1, 2].map(TEXT.pt.won)).toEqual(['Senha descoberta em 1 tentativa', 'Senha descoberta em 2 tentativas'])
 })
 
 test('every colour has a name of its own in every look and language', () => {

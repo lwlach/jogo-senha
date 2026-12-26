@@ -35,9 +35,11 @@ The first two know nothing about the page, which keeps the rules easy to test an
 1. Add a block to `TEXT` in `src/texts.ts`. TypeScript names every text that is missing.
 2. Add its radio button in `index.html`, next to EN and PT.
 
+The tests play every language and every look in `src/texts.ts`, and complain when one has no button.
+
 ## Adding a look
 
 1. Add its name to `LookName` in `src/texts.ts`, and the words TypeScript then asks for.
-2. Write `src/looks/<name>.ts` (see `look.ts`) and `src/looks/<name>.css`.
+2. Write `src/looks/<name>.ts` (see `look.ts`) and `src/looks/<name>.css`. The style sheet also sets what the dialogs use: `--cream --lip --wine --wine2 --ink --red --red2 --teal --sign`.
 3. Add it to `LOOKS` in `src/board.ts`.
-4. In `index.html`, add `<style id="css-<name>" media="not all">` and its radio button.
+4. In `index.html`, add `<style id="css-<name>" media="not all">` and its radio button, with `<span data-t="<name>">` as the label.

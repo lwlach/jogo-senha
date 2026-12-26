@@ -111,7 +111,7 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
 document.head.append(Object.assign(document.createElement('link'), {
   rel: 'stylesheet',
   href: 'https://fonts.googleapis.com/css2?family=Caprasimo&family=Outfit:wght@500;700&display=swap',
-  onload: () => document.fonts.load('40px Caprasimo').then(() => tellLooks('signReady')),
+  onload: () => document.fonts.load('40px Caprasimo').then(() => tellLooks('signReady'), () => {}), // no font: the sign keeps the spare one
 }))
 
 // for the tests. It tells nothing new: the code is already in localStorage

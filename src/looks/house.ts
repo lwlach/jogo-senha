@@ -5,7 +5,7 @@ import { $, $$ } from '../dom'
 import type { Look } from './look'
 
 interface Character {
-  /** Shade, light and highlight of the body: lit ellipse on shade colour, plus a highlight. */
+  /** The body is a lit ellipse on the shade colour, plus a highlight. */
   c: [light: string, shade: string, highlight: string]
   /** Outline of the body. */
   body: string

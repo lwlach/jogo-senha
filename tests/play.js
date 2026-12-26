@@ -10,11 +10,11 @@ ok(S.look === 'house' && S.lang === 'en', 'default look and language')
 ok(S.tries === 10 && S.colours === 6 && S.holes === 4 && !S.repeats && !$('dialog[open]'), 'defaults')
 
 // look and language change at once, in the middle of a game, and the game goes on
-pick(4); const kept = JSON.stringify([S.code, S.draft, S.tries]), other = { house: 'classic', classic: 'house' }[LOOK]
+pick(4); const kept = JSON.stringify([S.code, S.draft, S.tries]), other = Object.keys(TEXT.en.names).find(l => l !== LOOK)
 $('#new').click(); for (const v of [other, LOOK]) { $(`[name=look][value=${v}]`).click(); ok($('main').className === v && S.look === v && $$('.floor').length === 11 && $('.now .win .ch'), 'wears ' + v) }
-$(`[name=lang][value=${LANG}]`).click(); ok(S.lang === LANG && $('#new').textContent === { en: 'Setup', pt: 'Ajustes' }[LANG] && document.documentElement.lang === { en: 'en', pt: 'pt-BR' }[LANG], 'speaks ' + LANG)
+$(`[name=lang][value=${LANG}]`).click(); ok(S.lang === LANG && $('#new').textContent === TEXT[LANG].setup && document.documentElement.lang === TEXT[LANG].locale, 'speaks ' + LANG)
 $('#setup .x').click(); ok(JSON.stringify([S.code, S.draft, S.tries]) === kept, 'game lost by changing the look'); key('Backspace')
-ok(Object.keys(TEXT.en).join() === Object.keys(TEXT.pt).join(), 'a text is missing in one language')
+ok(Object.keys(TEXT).every(l => $(`[name=lang][value=${l}]`)) && Object.keys(TEXT.en.names).every(l => $(`[name=look][value=${l}]`)), 'a language or a look has no button')
 ok(!$$('[data-t], .btn').some(e => !e.textContent || /undefined|=>/.test(e.textContent)), 'empty or broken text')
 
 // fill, empty, select, check
@@ -27,8 +27,10 @@ pick(2, 3); ok(S.draft.join() === '2,1,3,5' && !$('.check').disabled, 'full')
 $$('.now .win')[0].focus(); key('Enter'); ok(S.rows.length === 0, 'enter on a filled hole must not check')
 key('Backspace'); ok(S.draft[3] === null, 'backspace'); key('6'); ok(S.draft[3] === 5 && document.activeElement.matches('.check'), 'digit, and the last one moves on to Check')
 S.code = [2, 3, 1, 0]; key('Enter')
-ok(S.rows.length === 1 && $('.floor:nth-child(1) .pins') && $$('.floor')[1].querySelector('.pins').ariaLabel === { en: '1 black, 2 white', pt: '1 preto, 2 brancos' }[LANG], 'enter checks, pins')
+ok(S.rows.length === 1 && $('.floor:nth-child(1) .pins') && $$('.floor')[1].querySelector('.pins').ariaLabel === TEXT[LANG].pins(1, 2), 'enter checks, pins')
 ok($('[aria-live]').textContent.includes(senha.t('pins')(1, 2)), 'live line')
+ok(LOOK === 'house' || $$('.board, .lid, .tray, .check, header .btn').every(e => $$(':scope > canvas', e).length === 1), 'plastic is painted')
+ok($$('.floor')[1].querySelectorAll('.pins .b').length === 1 && $$('.floor')[1].querySelectorAll('.pins .w').length === 2 && !$('.floor.later .ch'), 'pins and past tries look as they are')
 
 // opening and closing the dialog leaves the game alone; saved state equals live state
 const before = JSON.stringify(S)
@@ -41,7 +43,7 @@ $('#new').focus(); key('1'); ok(document.activeElement.id !== 'new', 'focus stuc
 
 // forced repeats, and codes without repeats
 $('#new').click(); ok(!$('[name=repeats]').checked, 'repeats off')
-$('[name=colours][value="4"]').click(); $('[name=holes][value="5"]').click(); ok($('[name=repeats]').checked && $('[name=repeats]').disabled, 'forced')
+$('[name=colours][value="4"]').click(); $('[name=holes][value="5"]').click(); ok($('[name=repeats]').checked && $('[name=repeats]').disabled && $$('.cast .off').length === 2, 'forced')
 $('[name=holes][value="4"]').click(); ok(!$('[name=repeats]').checked && !$('[name=repeats]').disabled, 'choice kept')
 $('#setup .go').click(); ok(!S.repeats && S.colours === 4, 'started without repeats')
 pick(0, 0, 1, 1); ok(S.draft.join() === '0,1,,' && $('.check').disabled && $$('.pick').map(p => p.ariaDisabled).join() === 'true,true,false,false', 'a try cannot repeat a colour when the code does not')
@@ -49,16 +51,17 @@ $('.pick').focus(); key('1'); ok(S.draft.join() === '0,1,,' && document.activeEl
 $$('.now .win')[0].click(); ok($('.pick').ariaDisabled === 'false', 'a colour taken out is free again')
 
 // friend, no repeats: a used colour is locked; hidden code is not in the page
-setup({ who: 'friend' }); ok(S.phase === 'set', 'set phase')
+setup({ who: 'friend' }); ok(S.phase === 'set' && $('.check').textContent === senha.t('hide'), 'set phase')
 pick(2, 2); ok(S.draft.filter(c => c !== null).length === 1, 'friend cannot repeat')
 pick(0, 1, 3); $('.check').click(); ok(S.phase === 'play' && S.code.join() === '2,0,1,3' && !$('.top .ch'), 'hidden')
+ok($('.check').textContent === senha.t('check') && $('.note').textContent === senha.t('passed'), 'says it is time to play')
 ok($$('.top .win').every(w => w.ariaLabel.endsWith(senha.t('hidden'))), 'cover says hidden')
 const size = () => { const b = $('main').firstElementChild.getBoundingClientRect(); return [b.width, b.height].map(Math.round).join() }, was = size()
 pick(2, 0, 1, 3); $('.check').click(); if (LOOK === 'classic') ok(size() === was, 'board changes size at the end: ' + was + ' ' + size()); ok(S.phase === 'won' && $$('.top .ch').length === 4, 'won'); ok($('.again'), 'again')
 key('Enter', { repeat: true }); ok(S.phase === 'won', 'held enter does not restart')
 
 // Play again ignores a tap until it has appeared
-$('.again').click(); ok(S.phase === 'won', 'invisible Play again'); await sleep(1500); $('.again').click(); ok(S.phase === 'set', 'Play again')
+$('.again').click(); ok(S.phase === 'won', 'invisible Play again'); await sleep(1500); ok($('.party') && $$('.top .curtain > g, .top .lid').every(e => getComputedStyle(e).transform !== 'none') && !$('.wall .curtain'), 'the code comes out, with confetti'); $('.again').click(); ok(S.phase === 'set', 'Play again')
 
 // a near miss inside a dialog keeps it open, the backdrop closes it
 $('#new').click(); const d = $('#setup'), r = d.getBoundingClientRect(), at = (x, y) => d.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: x, clientY: y, detail: 1 }))

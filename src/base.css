@@ -46,6 +46,7 @@ dialog .go { width: 100%; min-height: 50px; margin-top: 12px; font-size: 20px }
 .eg .room { flex: 1; height: 58px; border-color: var(--lip) }
 .eg .room::after { box-shadow: none; background: var(--lip) }
 .eg .pins { margin-left: 6px }
+.eg .pins i, .eg .pins i::before { animation: none } /* an example, not a new result */
 .eg .pins i, li .pins i { width: 19px; flex: none }
 dialog p { margin: 8px 0 4px }
 dialog ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }

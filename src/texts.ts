@@ -5,7 +5,8 @@ export type LookName = 'house' | 'classic'
 /** For words that depend on the look being worn. */
 export type PerLook<T> = Record<LookName, T>
 
-export interface Texts {
+/** A look also names its own button in Setup, under its own name. */
+export interface Texts extends PerLook<string> {
   /** For the page's lang attribute. */
   locale: string
 
@@ -13,8 +14,6 @@ export interface Texts {
   how: string
   close: string
   look: string
-  house: string
-  classic: string
   lang: string
   colours: string
   holes: string

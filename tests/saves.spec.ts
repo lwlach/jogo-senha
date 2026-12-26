@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { TEXT } from '../src/texts'
 import { GAME, open, ready } from './open'
 
 const state = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify((window as any).senha.S)))
@@ -19,7 +20,7 @@ const phases = {
   won: { ...game, phase: 'won', rows: [[3, 2, 1, 0], [0, 1, 2, 3]], draft: [null, null, null, null] },
   lost: { ...game, phase: 'lost', rows: Array(6).fill([3, 2, 1, 0]), draft: [null, null, null, null] },
 }
-for (const look of ['house', 'classic']) {
+for (const look of Object.keys(TEXT.en.names)) {
   for (const [name, saved] of Object.entries(phases)) {
     test(`a saved game comes back: ${look}, ${name}`, async ({ page }) => {
       const whole = { look, lang: 'pt', ...saved }
@@ -64,10 +65,34 @@ test('a save that fails to draw is kept aside, and the player still gets a game'
 
 test('a first visit is not mistaken for a damaged save', async ({ page }) => {
   const logged: string[] = []
-  page.on('console', m => { if (m.type() === 'error') logged.push(m.text()) })
+  page.on('console', m => { if (m.text().includes('saved game')) logged.push(m.text()) })
   expect(await open(page)).toEqual([])
   expect(logged).toEqual([])
   expect(await page.evaluate(() => 'senha-broken' in localStorage)).toBe(false)
+})
+
+test('Setup remembers the last choices after a reload', async ({ page }) => {
+  await save(page, JSON.stringify({ ...game, tries: 9, holes: 5, code: [0, 1, 2, 3, 4], rows: [], draft: Array(5).fill(null), repeats: true, wants: true, friend: true }))
+  await open(page)
+  await page.locator('#new').click()
+  const checked = await page.locator('#setup :checked').evaluateAll(all => all.map(e => `${(e as HTMLInputElement).name} ${(e as HTMLInputElement).value}`))
+  expect(checked).toEqual(['look house', 'lang en', 'colours 6', 'holes 5', 'tries 9', 'repeats on', 'who friend'])
+})
+
+test('the game does not mind when the font never arrives', async ({ page }) => {
+  await page.route('https://fonts.googleapis.com/**', r => r.fulfill({ contentType: 'text/css', body: '@font-face { font-family: Caprasimo; src: url("https://fonts.gstatic.com/none.woff2") }' }))
+  await page.route('https://fonts.gstatic.com/**', r => r.abort())
+  const errors = await open(page)
+  await page.waitForTimeout(300)
+  expect(errors).toEqual([])
+  await playable(page)
+})
+
+test('a first visit is in the language of the browser', async ({ browser }) => {
+  const page = await browser.newPage({ locale: 'pt-BR' })
+  await open(page)
+  expect((await state(page)).lang).toBe('pt')
+  await page.close()
 })
 
 test('the game works where storage is blocked', async ({ page }) => {

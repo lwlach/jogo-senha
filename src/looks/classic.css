@@ -1,4 +1,4 @@
-/* ---- the classic look: a moulded plastic board on a sunny table. Its plastic is painted once by CLASSIC below */
+/* ---- the classic look: a moulded plastic board on a sunny table. plastic.ts paints the plastic */
 :root {
   --cream: #fff3dc; --lip: #e2cba4; --ink: #0a2463; --wine: #4a1c0c; --wine2: #4a1c0c; --teal: #0a7f43;
   --red: #d63820; --red2: #a82409; --sign: Caprasimo, "Cooper Black", Georgia, serif;
@@ -9,7 +9,7 @@ body {
   display: grid; gap: var(--gap); grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
   padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   font: 500 16px/1.35 Outfit, system-ui, sans-serif; color: var(--wine);
-  /* the table, with sunlight through a window; sun() bakes the same light into the plastic */
+  /* the table, with sunlight through a window; sunlight() in plastic.ts bakes the same light into the plastic */
   background: linear-gradient(120deg, #d9560033 17%, #d9560000 18.5% 40%, #d9560033 41.5% 44.5%, #d9560000 46% 69%, #d9560033 70.5%),
     radial-gradient(130% 100% at 10% 0, #ffcf2e, #ffb210 45%, #fb9200) #ffae12;
 }
