@@ -205,7 +205,7 @@ footer::before {
 .pick .ch { left: -5%; width: 110%; height: 110%; transition: transform .15s; animation-delay: calc(var(--i) * 60ms) }
 @media (hover: hover) { .pick:hover .ch { transform: translateY(-5%) scale(1.04) } }
 .pick:active .ch { transform: scale(1.12, .84) }
-.pick:disabled { opacity: .35 }
+.pick[aria-disabled=true] { opacity: .35 }
 .pick b { display: none }
 .end { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: clamp(54px, 8.8cqh + max(0, 10 - var(--t)) * 4px, 92px); color: var(--cream); font: 400 20px/1.15 var(--sign); animation: rise .4s backwards .9s }
 .end .btn { min-height: 52px; font-size: 18px; padding: 0 20px }
@@ -346,7 +346,7 @@ footer { display: grid; gap: var(--gap) }
 .tray { --d: clamp(44px, 7.4vh, 58px); display: grid; grid-template-columns: repeat(var(--k), 1fr); padding: 4px 8px }
 .pick { position: relative; min-width: 44px; min-height: calc(var(--d) + 6px); border-radius: 22px }
 .pick .ch { animation: none; transition: transform .12s }
-.pick:disabled .ch { opacity: .25 }
+.pick[aria-disabled=true] .ch { opacity: .25 }
 .check, .again { height: clamp(46px, 6.6vh, 56px); border-radius: 28px; font-size: 24px; color: #fff; text-shadow: 0 -1px 0 #8a1c04 }
 .check:disabled { color: #6b1f05; text-shadow: none }
 .check:disabled canvas { opacity: .5 }
@@ -493,7 +493,7 @@ const TEXT = {
     attempt: 'and you try',
     black: '<b>Black pin:</b> right colour, right place. Here, red, in the first position.',
     white: '<b>White pin:</b> right colour, wrong place. Here, yellow and blue.',
-    never: 'Pins never say which position they mean. The code only repeats a colour if you turn that on in Setup, but your tries always can.', got: 'Got it',
+    never: 'Pins never say which position they mean. No colour repeats, in the code or in your tries, unless you turn that on in Setup.', got: 'Got it',
     check: 'Check', hide: 'Hide', again: 'Play again', won: n => n === 1 ? 'Found in 1 try' : `Found in ${n} tries`, lost: 'Not this time. The\u00a0code\u00a0was',
     tap: { house: n => `Who hides behind the curtains? Tap ${['four', 'five', 'six'][n - 4]} characters`, classic: () => 'Tap a colour' },
     pick: { house: () => 'Friend’s turn: pick who hides, then tap Hide. No peeking!', classic: () => 'Friend, pick the code. No peeking!' }, passed: 'Hidden. Pass it over',
@@ -508,7 +508,7 @@ const TEXT = {
     attempt: 'e você tente',
     black: '<b>Pino preto:</b> cor certa, posição certa. Aqui, o vermelho, na primeira posição.',
     white: '<b>Pino branco:</b> cor certa, posição errada. Aqui, o amarelo e o azul.',
-    never: 'Os pinos nunca dizem a que posição se referem. A senha só repete cores se você ligar isso nos Ajustes, mas nas tentativas você sempre pode repetir.', got: 'Entendi',
+    never: 'Os pinos nunca dizem a que posição se referem. Nenhuma cor se repete, nem na senha nem nas tentativas, a não ser que você ligue isso nos Ajustes.', got: 'Entendi',
     check: 'Testar', hide: 'Pronto', again: 'Jogar de novo', won: n => n === 1 ? 'Senha descoberta em 1 tentativa' : `Senha descoberta em ${n} tentativas`, lost: 'Não foi dessa vez. A\u00a0senha\u00a0era',
     tap: { house: n => `Quem está atrás das cortinas? Toque em ${['quatro', 'cinco', 'seis'][n - 4]} personagens`, classic: () => 'Toque em uma cor' },
     pick: { house: () => 'Vez do amigo: escolha quem se esconde e toque em Pronto. Sem espiar!', classic: () => 'Amigo, escolha a senha. Sem espiar!' }, passed: 'Senha escondida. Passe a vez',
@@ -745,7 +745,7 @@ function put(c) {
   paint()
   if (target() < 0 && document.activeElement.matches('.win')) $('.check').focus({ preventScroll: true }) // Enter on a hole empties it, so move on
 }
-const taken = c => S.phase === 'set' && !S.repeats && S.draft.includes(c)
+const taken = c => !S.repeats && S.draft.includes(c) // for the friend's code and for every try
 function clear(i, sel) {
   const had = S.draft[i] !== null
   S.draft[i] = null
@@ -856,7 +856,7 @@ function paint() {
     : `<div class="end"><span>${result()}${S.phase === 'lost' ? `<span class="was" role="img" aria-label="${codeNames()}">${S.code.map(c => `<span>${look().piece(c)}</span>`).join('')}</span>` : ''}</span><button class="btn go again">${t('again')}</button></div>`)) look().footer?.()
   const btn = $('.check')
   if (btn) btn.disabled = next >= 0
-  $$('.pick').forEach((p, c) => { p.disabled = taken(c) })
+  $$('.pick').forEach((p, c) => { p.ariaDisabled = taken(c) }) // not disabled: it would drop the keyboard's focus
   note.textContent = hint()
   const at = document.activeElement
   if (had && (at === document.body || at.disabled)) $('.now .next, .check, .again').focus({ preventScroll: true }) // the button it was on is gone

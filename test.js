@@ -48,7 +48,9 @@ $('#new').click(); ok(!$('[name=repeats]').checked, 'repeats off')
 $('[name=colours][value="4"]').click(); $('[name=holes][value="5"]').click(); ok($('[name=repeats]').checked && $('[name=repeats]').disabled, 'forced')
 $('[name=holes][value="4"]').click(); ok(!$('[name=repeats]').checked && !$('[name=repeats]').disabled, 'choice kept')
 $('#setup .go').click(); ok(!S.repeats && S.colours === 4, 'started without repeats')
-S.code = [0, 1, 2, 3]; pick(0, 0, 1, 1); $('.check').click(); ok(S.rows.length === 1 && S.rows[0].join() === '0,0,1,1', 'a try may repeat a colour when the code does not')
+pick(0, 0, 1, 1); ok(S.draft.join() === '0,1,,' && $('.check').disabled && $$('.pick').map(p => p.ariaDisabled).join() === 'true,true,false,false', 'a try cannot repeat a colour when the code does not')
+$('.pick').focus(); key('1'); ok(S.draft.join() === '0,1,,' && document.activeElement === $('.pick'), 'a used colour stays locked for the keyboard and keeps its focus')
+$$('.now .win')[0].click(); ok($('.pick').ariaDisabled === 'false', 'a colour taken out is free again')
 for (let i = 0; i < 50; i++) { setup({}); ok(new Set(S.code).size === 4 && Math.max(...S.code) < 4, 'unique code') }
 
 // friend, no repeats: a used colour is locked; hidden code is not in the page
@@ -69,6 +71,7 @@ at(r.left + 4, r.top + 200); ok(d.open, 'padding closes dialog'); at(r.left - 4,
 
 // repeats can be turned on, and off survives a game where they were forced on
 $('#new').click(); $('[name=repeats]').click(); $('#setup .go').click(); ok(S.repeats, 'repeats on')
+pick(0, 0, 1, 1); ok(S.draft.join() === '0,0,1,1', 'a try may repeat a colour when the code may')
 setup({ who: 'computer', colours: 6, holes: 4 }); $('#new').click(); if ($('[name=repeats]').checked) $('[name=repeats]').click(); $('#setup .x').click()
 $('#new').click(); if ($('[name=repeats]').checked) $('[name=repeats]').click(); $('[name=colours][value="4"]').click(); $('[name=holes][value="5"]').click(); $('#setup .go').click(); ok(S.repeats, 'forced on')
 setup({ colours: 6, holes: 4 }); ok(!S.repeats, 'repeats choice forgotten')
@@ -93,7 +96,7 @@ spills('end'); for (const id of ['#new', '#how']) { $(id).click(); const d = $('
 
 // every setup: all inside the screen, targets big enough, nothing overlapping
 for (const tries of [6, 9, 12]) for (const holes of [4, 5, 6]) for (const colours of [4, 5, 6]) {
-  setup({ tries, colours, holes }); S.code = Array(holes).fill(1); pick(...Array(holes).fill(0)); $('.check').click(); const id = `${tries}/${colours}/${holes} `
+  setup({ tries, colours, holes }); S.code = Array(holes).fill(9); pick(...Array.from({ length: holes }, (_, i) => i % colours)); $('.check').click(); const id = `${tries}/${colours}/${holes} `
   const box = e => e.getBoundingClientRect()
   $$('.floor, .pick, .check, header .btn').forEach(e => { const b = box(e); if (b.left < -.5 || b.top < -.5 || b.right > innerWidth + .5 || b.bottom > innerHeight + .5) bad.push(id + 'outside ' + e.className) })
   $$('.pick, .check, header .btn').forEach(e => { const b = box(e); if (b.width < 44 || b.height < 44) bad.push(`${id}small ${e.className} ${b.width | 0}x${b.height | 0}`) })
