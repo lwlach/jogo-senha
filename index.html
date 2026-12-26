@@ -719,7 +719,7 @@ const photograph = () => { photos ??= $('#css-classic').append(PEGS.map(([rgb, r
 const S = { look: 'house', lang: /^pt/i.test(navigator.language) ? 'pt' : 'en', tries: 10, colours: 6, holes: 4, repeats: false, wants: false, friend: false, code: [], rows: [], draft: [], sel: -1, phase: 'play' }
 const t = key => { const v = TEXT[S.lang][key]; return v[S.look] ?? v }
 const nameOf = c => t('names')[c === 5 && S.look === 'classic' ? 6 : c]
-window.senha = { S, score, t }
+window.senha = { S, score, t, TEXT } // for the tests. It tells nothing new: the code is already in localStorage
 const rand = n => Math.floor(Math.random() * n)
 const blank = () => Array(S.holes).fill(null)
 const playing = () => S.phase === 'play' || S.phase === 'set'

@@ -1,0 +1,108 @@
+import { expect, test, type Page } from '@playwright/test'
+import { open, ready } from './open'
+
+const state = (page: Page) => page.evaluate(() => JSON.parse(JSON.stringify((window as any).senha.S)))
+const save = (page: Page, value: string) => page.addInitScript(v => { if (!sessionStorage.seeded) { sessionStorage.seeded = '1'; localStorage.senha = v } }, value)
+const game = { tries: 6, colours: 6, holes: 4, repeats: false, wants: false, friend: false, code: [0, 1, 2, 3], rows: [[3, 2, 1, 0]], draft: [4, null, null, null], sel: -1, phase: 'play' }
+
+/** The game must take a whole try, whatever it started from. */
+async function playable(page: Page) {
+  const before = (await state(page)).rows.length
+  for (const c of [0, 1, 2, 3]) await page.locator('.pick').nth(c).click()
+  await page.locator('.check').click()
+  expect((await state(page)).rows.length).toBe(before + 1)
+}
+
+const phases = {
+  playing: game,
+  'friend picking': { ...game, friend: true, phase: 'set', code: [], rows: [] },
+  won: { ...game, phase: 'won', rows: [[3, 2, 1, 0], [0, 1, 2, 3]], draft: [null, null, null, null] },
+  lost: { ...game, phase: 'lost', rows: Array(6).fill([3, 2, 1, 0]), draft: [null, null, null, null] },
+}
+for (const look of ['house', 'classic']) {
+  for (const [name, saved] of Object.entries(phases)) {
+    test(`a saved game comes back: ${look}, ${name}`, async ({ page }) => {
+      const whole = { look, lang: 'pt', ...saved }
+      await save(page, JSON.stringify(whole))
+      expect(await open(page)).toEqual([])
+      expect(await state(page)).toEqual(whole)
+      await page.reload()
+      expect(await state(page)).toEqual(whole)
+    })
+  }
+}
+
+test('a game from before there were looks and languages comes back', async ({ page }) => {
+  await save(page, JSON.stringify(game))
+  expect(await open(page)).toEqual([])
+  expect(await state(page)).toEqual({ look: 'house', lang: 'en', ...game })
+})
+
+for (const [name, value] of Object.entries({
+  empty: '', 'cut off': JSON.stringify(game).slice(0, 60), 'a number': '7', null: 'null', 'a list': '[]', 'nothing inside': '{"rows":null}',
+  'unknown look': JSON.stringify({ ...game, look: 'castle' }), 'unknown language': JSON.stringify({ ...game, lang: 'xx' }), 'wrong length': JSON.stringify({ ...game, draft: [null] }),
+})) {
+  test(`a damaged save still gives a game: ${name}`, async ({ page }) => {
+    await save(page, value)
+    await open(page)
+    await page.locator('.now .win').first().click() // empties what a good save had there
+    await playable(page)
+  })
+}
+
+test('the game works where storage is blocked', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError') } }))
+  expect(await open(page)).toEqual([])
+  await playable(page)
+})
+
+// The classic look keeps its painted plastic between games. What changes while the house is worn must still reach it.
+const wear = async (page: Page, look: string) => {
+  await page.locator('#new').click()
+  await page.locator(`[name=look][value=${look}]`).check({ force: true })
+  await page.locator('#setup .x').click()
+}
+const plastic = (page: Page) => page.evaluate(() => [...document.querySelectorAll('canvas')].map(c => `${c.parentElement!.id || c.parentElement!.className} ${c.toDataURL()}`))
+/** What the pieces look like when nothing was painted before the change. */
+async function freshPlastic(page: Page) {
+  await page.reload()
+  await ready(page)
+  await page.waitForTimeout(300)
+  await wear(page, 'house')
+  await wear(page, 'classic')
+  return plastic(page)
+}
+
+test('plastic: the sign font arrives while the house is worn', async ({ page }) => {
+  let arrive = () => {}
+  const late = new Promise<void>(r => { arrive = r })
+  await page.route('https://fonts.googleapis.com/**', async route => {
+    await late
+    await route.fulfill({ contentType: 'text/css', body: '@font-face { font-family: Caprasimo; src: local("Courier New") }' })
+  })
+  await save(page, JSON.stringify({ ...game, look: 'classic' }))
+  await page.goto(new URL('../index.html', import.meta.url).href, { waitUntil: 'commit' })
+  await expect(page.locator('.lid canvas')).toBeVisible()
+  const [before] = (await plastic(page)).filter(p => p.startsWith('lid'))
+  await wear(page, 'house')
+  arrive()
+  await page.waitForFunction(() => [...document.fonts].some(f => f.family === 'Caprasimo' && f.status === 'loaded'))
+  await wear(page, 'classic')
+  const kept = await plastic(page)
+  const fresh = await freshPlastic(page)
+  expect(kept.find(p => p.startsWith('lid'))).not.toBe(before)
+  expect(kept.map((p, i) => p === fresh[i])).toEqual(fresh.map(() => true))
+})
+
+test('plastic: the window changes size while the house is worn', async ({ page }) => {
+  await save(page, JSON.stringify({ ...game, look: 'classic' }))
+  await open(page)
+  await page.waitForTimeout(300)
+  await wear(page, 'house')
+  await page.setViewportSize({ width: 390, height: 600 }) // same width: the header buttons keep their size and place, only their light changes
+  await page.waitForTimeout(300)
+  await wear(page, 'classic')
+  const kept = await plastic(page)
+  const fresh = await freshPlastic(page)
+  expect(kept.map((p, i) => p === fresh[i])).toEqual(fresh.map(() => true))
+})

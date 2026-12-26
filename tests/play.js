@@ -1,4 +1,4 @@
-// run: sh test.sh, which plays every screen size x look x language and sets LOOK and LANG
+// Runs inside the page, started by browser.spec.ts, which sets LOOK, LANG and TEXT. Returns ALL OK or what went wrong
 const S = senha.S, $ = s => document.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)], bad = []
 const ok = (c, m) => { if (!c) bad.push(m) }
 const key = (k, o = {}) => (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }))
