@@ -61,6 +61,10 @@ dialog ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px }
 dialog li { display: flex; gap: 10px; align-items: center }
 li .pins { padding: 5px }
 
+/* the code, next to the result of a lost game */
+.was { display: flex; justify-content: center; gap: .15em; width: 100%; margin-top: .1em }
+.was > span { position: relative; flex: 0 1 1.8em; min-width: 0; aspect-ratio: 1 }
+
 .party { position: absolute; inset: 0; z-index: 30; overflow: hidden; pointer-events: none }
 .party i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: fall 2.6s linear both }
 @keyframes fall { to { transform: translate(var(--x), 110vh) rotate(var(--a)) } }
@@ -206,6 +210,9 @@ footer::before {
 .end { display: flex; align-items: center; justify-content: center; gap: 18px; min-height: clamp(54px, 8.8cqh + max(0, 10 - var(--t)) * 4px, 92px); color: var(--cream); font: 400 20px/1.15 var(--sign); animation: rise .4s backwards .9s }
 .end .btn { min-height: 52px; font-size: 18px; padding: 0 20px }
 
+[data-phase=lost] .end > span { min-width: 0; font-size: .8em; text-align: center }
+.was .ch { left: 0; width: 100%; height: 100%; animation: none }
+
 /* faces */
 .eyes { transform-box: fill-box; transform-origin: 50% 60% }
 .yay, .boo, [data-phase=won] .ok, [data-phase=lost] .ok { display: none }
@@ -335,7 +342,7 @@ button:active:enabled { transform: translateY(2px) scale(.98) }
 @keyframes hop { 40% { transform: translateY(-22%) scale(1.12) } }
 
 footer { display: grid; gap: var(--gap) }
-.tray, .end span { position: relative; isolation: isolate; border-radius: 26px; box-shadow: 2px 3px 4px #8a380080, 8px 12px 18px #a0420070 }
+.tray, .end > span { position: relative; isolation: isolate; border-radius: 26px; box-shadow: 2px 3px 4px #8a380080, 8px 12px 18px #a0420070 }
 .tray { --d: clamp(44px, 7.4vh, 58px); display: grid; grid-template-columns: repeat(var(--k), 1fr); padding: 4px 8px }
 .pick { position: relative; min-width: 44px; min-height: calc(var(--d) + 6px); border-radius: 22px }
 .pick .ch { animation: none; transition: transform .12s }
@@ -345,7 +352,10 @@ footer { display: grid; gap: var(--gap) }
 .check:disabled canvas { opacity: .5 }
 .end { display: contents }
 .end > * { animation: rise .3s .9s backwards }
-.end span { display: grid; place-items: center; min-height: calc(clamp(44px, 7.4vh, 58px) + 14px); padding: 4px 12px; text-align: center; font: 400 22px/1.15 var(--sign); text-wrap: balance }
+.end > span { display: grid; place-items: center; min-height: calc(clamp(44px, 7.4vh, 58px) + 14px); padding: 4px 12px; text-align: center; font: 400 22px/1.15 var(--sign); text-wrap: balance }
+
+[data-phase=lost] .end > span { font-size: clamp(17px, 2.1vh, 20px) }
+.was .ch { width: 134%; animation: none }
 
 /* nearly square: the tray stands beside the board */
 @media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 6/5) {
@@ -354,12 +364,12 @@ footer { display: grid; gap: var(--gap) }
   footer { align-content: center }
   .tray { --d: min(98px, 11.6vh); grid-template-columns: 1fr; padding: 12px }
   .check, .again { height: 72px; border-radius: 30px; padding: 0 8px; white-space: normal }
-  .end span { min-height: 160px; font-size: 19px }
+  .end > span { min-height: 160px; font-size: 19px }
 }
 @media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 6/5) and (max-height: 700px) {
   .tray { --d: 44px; grid-template-columns: 1fr 1fr; padding: 4px 8px }
   .check, .again { height: 48px; font-size: 20px }
-  .end span { min-height: 100px }
+  .end > span { min-height: 100px }
 }
 /* wide: the board lies on its side */
 @media (min-aspect-ratio: 6/5) {
@@ -376,7 +386,7 @@ footer { display: grid; gap: var(--gap) }
   .open .lid { transform: rotateY(100deg) }
   footer { grid-template-columns: minmax(auto, 620px) minmax(220px, auto); justify-content: center; gap: 20px }
   .tray { --d: clamp(44px, 9vh, 72px) }
-  .end span { min-height: calc(clamp(44px, 9vh, 72px) + 14px) }
+  .end > span { min-height: calc(clamp(44px, 9vh, 72px) + 14px) }
   .check, .again { height: 100%; border-radius: 30px; font-size: 28px }
 }
 /* a phone on its side: everything but the board moves to a column on the right */
@@ -390,11 +400,11 @@ footer { display: grid; gap: var(--gap) }
   footer { grid-area: 2 / 2; grid-template-columns: 1fr; align-content: end; gap: 10px }
   .tray { --d: 44px; grid-template-columns: repeat(var(--cols), 1fr) }
   .check, .again { height: 48px; font-size: 20px; padding: 0 8px }
-  .end span { min-height: 100px; font-size: 19px }
+  .end > span { min-height: 100px; font-size: 19px }
 }
 
 @media (max-width: 299px) { .tray { padding: 4px } .pick { min-width: 40px } }
-@media (max-width: 359px) { .note { margin: -8px 0 } .end span { font-size: 19px; padding: 7px 8px } }
+@media (max-width: 359px) { .note { margin: -8px 0 } .end > span { font-size: 19px; padding: 7px 8px } }
 
 /* dialogs in moulded plastic */
 dialog { border-radius: 28px; background: linear-gradient(160deg, #fffaf0, var(--cream) 60%, #f6e3c0); box-shadow: inset 0 3px 1px #fff, inset 0 -5px 2px var(--lip), 14px 26px 50px #5a200090 }
@@ -484,11 +494,11 @@ const TEXT = {
     black: '<b>Black pin:</b> right colour, right place. Here, red, in the first position.',
     white: '<b>White pin:</b> right colour, wrong place. Here, yellow and blue.',
     never: 'Pins never say which position they mean. The code only repeats a colour if you turn that on in Setup, but your tries always can.', got: 'Got it',
-    check: 'Check', hide: 'Hide', again: 'Play again', won: n => n === 1 ? 'Found in 1 try' : `Found in ${n} tries`, lost: 'Not this time',
+    check: 'Check', hide: 'Hide', again: 'Play again', won: n => n === 1 ? 'Found in 1 try' : `Found in ${n} tries`, lost: 'Not this time. The\u00a0code\u00a0was',
     tap: { house: n => `Who hides behind the curtains? Tap ${['four', 'five', 'six'][n - 4]} characters`, classic: () => 'Tap a colour' },
     pick: { house: () => 'Friend’s turn: pick who hides, then tap Hide. No peeking!', classic: () => 'Friend, pick the code. No peeking!' }, passed: 'Hidden. Pass it over',
     names: ['red', 'blue', 'yellow', 'green', 'pink', 'white', 'brown'], empty: 'empty', hidden: 'hidden',
-    pins: (b, w) => `${b} black, ${w} white`, code: 'Hidden code', row: n => `Row ${n}`, hole: n => `position ${n}`, was: names => `The code was ${names}`,
+    pins: (b, w) => `${b} black, ${w} white`, code: 'Hidden code', row: n => `Row ${n}`, hole: n => `position ${n}`,
   },
   pt: {
     setup: 'Ajustes', how: 'Como jogar', close: 'Fechar', look: 'Visual', house: 'Prédio', classic: 'Clássico', lang: 'Idioma',
@@ -499,11 +509,11 @@ const TEXT = {
     black: '<b>Pino preto:</b> cor certa, posição certa. Aqui, o vermelho, na primeira posição.',
     white: '<b>Pino branco:</b> cor certa, posição errada. Aqui, o amarelo e o azul.',
     never: 'Os pinos nunca dizem a que posição se referem. A senha só repete cores se você ligar isso nos Ajustes, mas nas tentativas você sempre pode repetir.', got: 'Entendi',
-    check: 'Testar', hide: 'Pronto', again: 'Jogar de novo', won: n => n === 1 ? 'Senha descoberta em 1 tentativa' : `Senha descoberta em ${n} tentativas`, lost: 'Não foi dessa vez',
+    check: 'Testar', hide: 'Pronto', again: 'Jogar de novo', won: n => n === 1 ? 'Senha descoberta em 1 tentativa' : `Senha descoberta em ${n} tentativas`, lost: 'Não foi dessa vez. A\u00a0senha\u00a0era',
     tap: { house: n => `Quem está atrás das cortinas? Toque em ${['quatro', 'cinco', 'seis'][n - 4]} personagens`, classic: () => 'Toque em uma cor' },
     pick: { house: () => 'Vez do amigo: escolha quem se esconde e toque em Pronto. Sem espiar!', classic: () => 'Amigo, escolha a senha. Sem espiar!' }, passed: 'Senha escondida. Passe a vez',
     names: ['vermelho', 'azul', 'amarelo', 'verde', 'rosa', 'branco', 'marrom'], empty: 'vazia', hidden: 'escondida',
-    pins: (b, w) => `${b} ${b === 1 ? 'preto' : 'pretos'}, ${w} ${w === 1 ? 'branco' : 'brancos'}`, code: 'Senha escondida', row: n => `Linha ${n}`, hole: n => `posição ${n}`, was: names => `A senha era ${names}`,
+    pins: (b, w) => `${b} ${b === 1 ? 'preto' : 'pretos'}, ${w} ${w === 1 ? 'branco' : 'brancos'}`, code: 'Senha escondida', row: n => `Linha ${n}`, hole: n => `posição ${n}`,
   },
 }
 
@@ -673,7 +683,7 @@ function mouldBoard() {
 }
 function mouldFooter() {
   if (playing()) mould($('.tray'), IVORY, (m, s, at) => { for (const e of $$('.pick')) { const b = at(e); press(m, round(b, Math.min(b.w, b.h) * .95), -5 * s, 7 * s) } })
-  else mould($('.end span'), IVORY)
+  else mould($('.end > span'), IVORY)
   mould($('.check, .again'), TOMATO)
 }
 
@@ -757,13 +767,14 @@ function check() {
     const [b, w] = score(S.code, guess)
     if (b === S.holes) S.phase = 'won'
     else if (S.rows.length === S.tries) S.phase = 'lost'
-    say(`${t('row')(S.rows.length)}: ${t('pins')(b, w)}. ${playing() ? '' : `${result()}. ${t('was')(S.code.map(nameOf).join(', '))}`}`)
+    say(`${t('row')(S.rows.length)}: ${t('pins')(b, w)}. ${playing() ? '' : result()}${S.phase === 'lost' ? ' ' + codeNames() : ''}`)
     if (!playing()) ended = performance.now()
     if (S.phase === 'won') party()
   }
   paint()
 }
 const result = () => S.phase === 'lost' ? t('lost') : t('won')(S.rows.length)
+const codeNames = () => S.code.map(nameOf).join(', ')
 function hint() {
   if (S.phase === 'set') return t('pick')()
   if (!playing()) return ''
@@ -842,7 +853,7 @@ function paint() {
   })
   if (set($('footer'), !playing() ? S.phase : house ? 'tray' : 'tray ' + S.phase, () => playing()
     ? `<div class="tray" style="--cols:${S.colours === 4 ? 2 : 3}">${CAST.slice(0, S.colours).map((_, c) => `<button class="pick" style="--i:${c}" data-c="${c}" aria-label="${nameOf(c)}">${look().piece(c)}<b aria-hidden="true">${c + 1}</b></button>`).join('')}</div>${house ? '' : checkButton()}`
-    : `<div class="end"><span>${result()}</span><button class="btn go again">${t('again')}</button></div>`)) look().footer?.()
+    : `<div class="end"><span>${result()}${S.phase === 'lost' ? `<span class="was" role="img" aria-label="${codeNames()}">${S.code.map(c => `<span>${look().piece(c)}</span>`).join('')}</span>` : ''}</span><button class="btn go again">${t('again')}</button></div>`)) look().footer?.()
   const btn = $('.check')
   if (btn) btn.disabled = next >= 0
   $$('.pick').forEach((p, c) => { p.disabled = taken(c) })

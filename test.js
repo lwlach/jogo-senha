@@ -80,11 +80,15 @@ S.code = [0, 1, 2, 3]; pick(3, 2, 1, 0); $('.check').focus(); key('Enter'); ok(S
 
 // lose
 setup({ who: 'computer', tries: 6 }); S.code = [0, 1, 2, 3]
-for (let i = 0; i < 6; i++) { pick(3, 2, 1, 0); $('.check').click() }
+const inPlay = size(); for (let i = 0; i < 6; i++) { pick(3, 2, 1, 0); $('.check').click() }
+if (LOOK === 'classic') ok(size() === inPlay, 'board changes size on a loss: ' + inPlay + ' ' + size())
 ok(S.phase === 'lost' && $$('.top .ch').length === 4, 'lost')
+const wasNames = [0, 1, 2, 3].map(c => senha.t('names')[c]).join(', ')
+ok($$('.was .ch').length === 4 && $('.was').ariaLabel === wasNames && $('[aria-live]').textContent.endsWith(wasNames), 'the code is shown and spoken next to the result')
+{ const e = $('.end').getBoundingClientRect(), box = LOOK === 'house' ? e : $('.end > span').getBoundingClientRect(); ok($$('.was > span').every(s => { const b = s.getBoundingClientRect(); return b.width >= 16 && b.left >= box.left && b.right <= box.right && b.top >= box.top && b.bottom <= box.bottom }), 'the revealed code does not fit') }
 
 // no text spills out of its button, and the dialogs fit without scrolling on a tall enough screen
-const spills = id => $$('.btn, .seg span, .end span').forEach(e => { if (e.offsetWidth && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) bad.push(id + ' text spills: ' + e.textContent) })
+const spills = id => $$('.btn, .seg span, .end > span').forEach(e => { if (e.offsetWidth && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1)) bad.push(id + ' text spills: ' + e.textContent) })
 spills('end'); for (const id of ['#new', '#how']) { $(id).click(); const d = $('dialog[open]'); spills(id); if (innerHeight >= 640 && d.scrollHeight > d.clientHeight) bad.push(id + ' dialog scrolls'); d.close() }
 
 // every setup: all inside the screen, targets big enough, nothing overlapping
