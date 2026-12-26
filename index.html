@@ -39,6 +39,7 @@ legend, .rep { font-weight: 700; padding: 0 0 4px }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px }
 .words span { font-size: 15px }
 .who span { height: 50px; font-size: 15px; line-height: 1.15; padding: 0 6px }
+@media (max-width: 343px) { .words span, .who span { font-size: 13px } }
 .cast { overflow: hidden; display: flex; gap: 4px; margin-top: 12px; padding: 10px 10px 0; border-radius: 14px 14px 4px 4px; background: linear-gradient(118deg, var(--wine2) 44%, var(--wine) 0); border-bottom: 5px solid var(--lip) }
 .cast .ch { position: static; flex: 1; width: 0; height: 50px; animation: none; transition: transform .25s, opacity .25s }
 .cast .off { transform: translateY(78%); opacity: .6 }
@@ -259,17 +260,20 @@ footer::before {
   .house { --row: 34px }
   header { display: flex; gap: 10px; grid-area: 1 / 4 / 3; justify-self: end; align-self: start; z-index: 2; margin: 8px max(8px, env(safe-area-inset-right)) 0 0 } /* both on the right: the camera cutout can be on the left */
   header .btn { margin: 0 }
+  .end { min-height: 0; gap: 10px; font-size: 22px }
+  .end .btn { min-height: 48px; padding: 0 12px; font-size: 18px }
   .wall .floor:not(.now) .win { --h: 100cqh; padding: 0 }
   .wall .floor:not(.now) .room { border-width: 0; border-radius: 4px }
   .wall .floor:not(.now) .room::after { display: none }
   .wall .floor:not(.now) .ch { height: 100% }
 }
 @media (max-width: 359px) { h1 { font-size: 28px } }
+@media (max-width: 299px) { .end { gap: 8px; font-size: 16px } .end .btn { padding: 0 10px; font-size: 16px } }
 </style>
 <style id="css-classic" media="not all">
 /* ---- the classic look: a moulded plastic board on a sunny table. Its plastic is painted once by CLASSIC below */
 :root {
-  --cream: #fff3dc; --lip: #e2cba4; --ink: #1257d6; --wine: #4a1c0c; --wine2: #4a1c0c; --teal: #0a7f43;
+  --cream: #fff3dc; --lip: #e2cba4; --ink: #0a2463; --wine: #4a1c0c; --wine2: #4a1c0c; --teal: #0a7f43;
   --red: #d63820; --red2: #a82409; --sign: Caprasimo, "Cooper Black", Georgia, serif;
 }
 html { background: #ffae12 }
@@ -284,7 +288,7 @@ body {
 }
 .scene, .sun, .num, .pick b { display: none }
 h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0 }
-:focus-visible { outline: 3px solid #1257d6; outline-offset: 2px }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px }
 canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; border-radius: inherit }
 
 header { display: flex; align-items: center; justify-content: space-between; gap: 8px }
@@ -341,7 +345,7 @@ footer { display: grid; gap: var(--gap) }
 .check:disabled canvas { opacity: .5 }
 .end { display: contents }
 .end > * { animation: rise .3s .9s backwards }
-.end span { display: grid; place-items: center; min-height: calc(clamp(44px, 7.4vh, 58px) + 14px); padding: 8px 12px; text-align: center; font: 400 22px/1.15 var(--sign); text-wrap: balance }
+.end span { display: grid; place-items: center; min-height: calc(clamp(44px, 7.4vh, 58px) + 14px); padding: 4px 12px; text-align: center; font: 400 22px/1.15 var(--sign); text-wrap: balance }
 
 /* nearly square: the tray stands beside the board */
 @media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 6/5) {
@@ -352,21 +356,27 @@ footer { display: grid; gap: var(--gap) }
   .check, .again { height: 72px; border-radius: 30px; padding: 0 8px; white-space: normal }
   .end span { min-height: 160px; font-size: 19px }
 }
+@media (min-aspect-ratio: 3/4) and (max-aspect-ratio: 6/5) and (max-height: 700px) {
+  .tray { --d: 44px; grid-template-columns: 1fr 1fr; padding: 4px 8px }
+  .check, .again { height: 48px; font-size: 20px }
+  .end span { min-height: 100px }
+}
 /* wide: the board lies on its side */
 @media (min-aspect-ratio: 6/5) {
   body { padding: 14px 20px }
-  .board { --pw: 1.22; --a: calc(100cqh / (var(--n) + var(--pw) + .86)); --b: calc(100cqw / (var(--t) + 2.05)); --o: min(var(--a), 1.2 * var(--b)); --p: min(var(--b), 1.4 * var(--a)); flex-direction: row-reverse }
+  .board { --pw: calc(.44 * var(--pc) + .34); --a: calc(100cqh / (var(--n) + var(--pw) + .86)); --b: calc(100cqw / (var(--t) + 2.05)); --o: min(var(--a), 1.2 * var(--b)); --p: min(var(--b), 1.4 * var(--a)); flex-direction: row-reverse }
   .rows { flex-direction: row }
   .floor { flex-direction: column }
   .win { width: var(--p); height: var(--o) }
   .plate { margin: calc(.2 * var(--d)) 0 0 }
-  .rows .pins { width: var(--p); height: calc(var(--pw) * var(--d)) }
+  .rows .pins { width: var(--p); height: calc(var(--pw) * var(--d)); grid-template-columns: repeat(2, calc(.46 * var(--d))) } /* a try is one narrow column here */
   .top { height: auto; width: calc(1.16 * var(--p)) }
   .clip { bottom: auto; top: 0; width: var(--p); height: calc(var(--n) * var(--o) + .24 * var(--d)); border-radius: var(--r) var(--r) 0 0; border-right: max(4px, .06 * var(--d)) solid #c92c0a; border-bottom: 0; transform: translateX(calc(var(--at) * var(--p))) }
   .lid { transform-origin: 100% 50% }
   .open .lid { transform: rotateY(100deg) }
   footer { grid-template-columns: minmax(auto, 620px) minmax(220px, auto); justify-content: center; gap: 20px }
   .tray { --d: clamp(44px, 9vh, 72px) }
+  .end span { min-height: calc(clamp(44px, 9vh, 72px) + 14px) }
   .check, .again { height: 100%; border-radius: 30px; font-size: 28px }
 }
 /* a phone on its side: everything but the board moves to a column on the right */
@@ -378,10 +388,13 @@ footer { display: grid; gap: var(--gap) }
   header { grid-area: 1 / 2; flex-wrap: wrap }
   .note { order: 1; flex-basis: 100%; min-height: 34px }
   footer { grid-area: 2 / 2; grid-template-columns: 1fr; align-content: end; gap: 10px }
-  .tray { --d: 44px; grid-template-columns: repeat(3, 1fr) }
+  .tray { --d: 44px; grid-template-columns: repeat(var(--cols), 1fr) }
   .check, .again { height: 48px; font-size: 20px; padding: 0 8px }
   .end span { min-height: 100px; font-size: 19px }
 }
+
+@media (max-width: 299px) { .tray { padding: 4px } .pick { min-width: 40px } }
+@media (max-width: 359px) { .note { margin: -8px 0 } .end span { font-size: 19px; padding: 7px 8px } }
 
 /* dialogs in moulded plastic */
 dialog { border-radius: 28px; background: linear-gradient(160deg, #fffaf0, var(--cream) 60%, #f6e3c0); box-shadow: inset 0 3px 1px #fff, inset 0 -5px 2px var(--lip), 14px 26px 50px #5a200090 }
@@ -451,7 +464,7 @@ dialog::backdrop { background: #8a3a00a8 }
 
 <script>
 // added by script so a slow font server cannot keep the page blank
-document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', onload: () => document.fonts.load('40px Caprasimo').then(remould), href: 'https://fonts.googleapis.com/css2?family=Caprasimo&family=Outfit:wght@500;700&display=swap' }))
+document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', onload: () => document.fonts.load('40px Caprasimo').then(() => { delete moulded.lid; if (S.look === 'classic') mouldBoard() }), href: 'https://fonts.googleapis.com/css2?family=Caprasimo&family=Outfit:wght@500;700&display=swap' }))
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)]
 const score = (code, guess) => {
   const black = code.filter((c, i) => c === guess[i]).length
@@ -464,18 +477,18 @@ console.assert(score([0, 0, 1, 2], [0, 1, 0, 0]).join() === '1,2', 'score is wro
 const TEXT = {
   en: {
     setup: 'Setup', how: 'How to play', close: 'Close', look: 'Look', house: 'House', classic: 'Classic', lang: 'Language',
-    colours: 'Colours', holes: 'Holes', tries: 'Tries', repeats: 'Repeated colours', forced: 'Always on: more holes than colours',
+    colours: 'Colours', holes: 'Positions', tries: 'Tries', repeats: 'Repeated colours', forced: 'Always on: more positions than colours',
     who: 'Who hides the code', computer: 'Computer hides the code', friend: 'Friend sets the code', start: 'New game',
     find: { house: 'Find who hides behind the curtains, in the right order. Say the code is', classic: 'Find the hidden colours, in the right order. Say the code is' },
     attempt: 'and you try',
-    black: '<b>Black pin:</b> right colour, right hole. Here, the first one, red.',
-    white: '<b>White pin:</b> right colour, wrong hole. Here, the second and third, yellow and blue.',
-    never: 'Pins never say which hole they mean. The same colour can be in more than one hole, unless you turn repeated colours off.', got: 'Got it',
+    black: '<b>Black pin:</b> right colour, right place. Here, red, in the first position.',
+    white: '<b>White pin:</b> right colour, wrong place. Here, yellow and blue.',
+    never: 'Pins never say which position they mean. The code only repeats a colour if you turn that on in Setup, but your tries always can.', got: 'Got it',
     check: 'Check', hide: 'Hide', again: 'Play again', won: n => n === 1 ? 'Found in 1 try' : `Found in ${n} tries`, lost: 'Not this time',
     tap: { house: n => `Who hides behind the curtains? Tap ${['four', 'five', 'six'][n - 4]} characters`, classic: () => 'Tap a colour' },
     pick: { house: () => 'Friend’s turn: pick who hides, then tap Hide. No peeking!', classic: () => 'Friend, pick the code. No peeking!' }, passed: 'Hidden. Pass it over',
     names: ['red', 'blue', 'yellow', 'green', 'pink', 'white', 'brown'], empty: 'empty', hidden: 'hidden',
-    pins: (b, w) => `${b} black, ${w} white`, code: 'Hidden code', row: n => `Row ${n}`, hole: n => `hole ${n}`, was: names => `The code was ${names}`,
+    pins: (b, w) => `${b} black, ${w} white`, code: 'Hidden code', row: n => `Row ${n}`, hole: n => `position ${n}`, was: names => `The code was ${names}`,
   },
   pt: {
     setup: 'Ajustes', how: 'Como jogar', close: 'Fechar', look: 'Visual', house: 'Prédio', classic: 'Clássico', lang: 'Idioma',
@@ -483,12 +496,12 @@ const TEXT = {
     who: 'Quem esconde a senha', computer: 'Computador esconde a senha', friend: 'Amigo escolhe a senha', start: 'Novo jogo',
     find: { house: 'Descubra quem está atrás das cortinas, na ordem certa. Digamos que a senha seja', classic: 'Descubra as cores escondidas, na ordem certa. Digamos que a senha seja' },
     attempt: 'e você tente',
-    black: '<b>Pino preto:</b> cor certa, posição certa. Aqui, o primeiro, vermelho.',
-    white: '<b>Pino branco:</b> cor certa, posição errada. Aqui, o segundo e o terceiro, amarelo e azul.',
-    never: 'Os pinos nunca dizem a que posição se referem. A mesma cor pode estar em mais de uma posição, a não ser que você desligue as cores repetidas.', got: 'Entendi',
-    check: 'Testar', hide: 'Pronto', again: 'Jogar de novo', won: n => n === 1 ? 'Descoberta em 1 tentativa' : `Descoberta em ${n} tentativas`, lost: 'Não foi dessa vez',
+    black: '<b>Pino preto:</b> cor certa, posição certa. Aqui, o vermelho, na primeira posição.',
+    white: '<b>Pino branco:</b> cor certa, posição errada. Aqui, o amarelo e o azul.',
+    never: 'Os pinos nunca dizem a que posição se referem. A senha só repete cores se você ligar isso nos Ajustes, mas nas tentativas você sempre pode repetir.', got: 'Entendi',
+    check: 'Testar', hide: 'Pronto', again: 'Jogar de novo', won: n => n === 1 ? 'Senha descoberta em 1 tentativa' : `Senha descoberta em ${n} tentativas`, lost: 'Não foi dessa vez',
     tap: { house: n => `Quem está atrás das cortinas? Toque em ${['quatro', 'cinco', 'seis'][n - 4]} personagens`, classic: () => 'Toque em uma cor' },
-    pick: { house: () => 'Vez do amigo: escolha quem se esconde e toque em Pronto. Sem espiar!', classic: () => 'Amigo, escolha a senha. Sem espiar!' }, passed: 'Senha escondida. Passe adiante',
+    pick: { house: () => 'Vez do amigo: escolha quem se esconde e toque em Pronto. Sem espiar!', classic: () => 'Amigo, escolha a senha. Sem espiar!' }, passed: 'Senha escondida. Passe a vez',
     names: ['vermelho', 'azul', 'amarelo', 'verde', 'rosa', 'branco', 'marrom'], empty: 'vazia', hidden: 'escondida',
     pins: (b, w) => `${b} ${b === 1 ? 'preto' : 'pretos'}, ${w} ${w === 1 ? 'branco' : 'brancos'}`, code: 'Senha escondida', row: n => `Linha ${n}`, hole: n => `posição ${n}`, was: names => `A senha era ${names}`,
   },
@@ -558,12 +571,20 @@ function press(m, { x, y, w, h, r }, lift, bevel, rgb) {
 }
 // Raise whatever `draw` paints on a 2D context; the mask is softened so its edges look moulded.
 function emboss(m, draw, lift, soft, rgb) {
-  const c = new OffscreenCanvas(m.w, m.h).getContext('2d')
+  const c = Object.assign(document.createElement('canvas'), { width: m.w, height: m.h }).getContext('2d')
   draw(c)
   const px = c.getImageData(0, 0, m.w, m.h).data
   let a = Float32Array.from(m.a, (_, i) => px[i * 4 + 3] / 255)
   if (rgb) a.forEach((v, i) => { for (let k = 0; k < 3; k++) m.rgb[i * 3 + k] += (rgb[k] - m.rgb[i * 3 + k]) * v })
-  for (const step of [1, m.w, 1, m.w]) a = a.map((_, i) => { let s = 0; for (let k = -soft; k <= soft; k++) s += a[i + k * step] || 0; return s / (2 * soft + 1) })
+  for (const step of [1, m.w, 1, m.w]) { // a box blur with a running sum
+    const b = new Float32Array(a.length), reach = soft * step
+    for (let o = 0; o < step; o++) for (let sum = 0, i = o - reach; i < a.length; i += step) {
+      if (i + reach < a.length) sum += a[i + reach]
+      if (i - reach - step >= 0) sum -= a[i - reach - step]
+      if (i >= 0) b[i] = sum / (2 * soft + 1)
+    }
+    a = b
+  }
   a.forEach((v, i) => m.H[i] += lift * v)
 }
 const smooth = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x) } // a > b falls instead of rises
@@ -685,7 +706,7 @@ const photograph = () => { photos ??= $('#css-classic').append(PEGS.map(([rgb, r
   + `.pins .b::before{background-image:${sprite([34, 26, 26])}}.pins .w::before{background-image:${sprite([246, 243, 238])}}`) ?? true }
 
 // ---- state and rules, the same for both looks. phase: set (a friend picks the code), play, won, lost
-const S = { look: 'house', lang: /^pt/i.test(navigator.language) ? 'pt' : 'en', tries: 10, colours: 6, holes: 4, repeats: true, wants: true, friend: false, code: [], rows: [], draft: [], sel: -1, phase: 'play' }
+const S = { look: 'house', lang: /^pt/i.test(navigator.language) ? 'pt' : 'en', tries: 10, colours: 6, holes: 4, repeats: false, wants: false, friend: false, code: [], rows: [], draft: [], sel: -1, phase: 'play' }
 const t = key => { const v = TEXT[S.lang][key]; return v[S.look] ?? v }
 const nameOf = c => t('names')[c === 5 && S.look === 'classic' ? 6 : c]
 window.senha = { S, score, t }
@@ -712,6 +733,7 @@ function put(c) {
   S.sel = -1
   sayHole(i)
   paint()
+  if (target() < 0 && document.activeElement.matches('.win')) $('.check').focus({ preventScroll: true }) // Enter on a hole empties it, so move on
 }
 const taken = c => S.phase === 'set' && !S.repeats && S.draft.includes(c)
 function clear(i, sel) {
@@ -856,16 +878,17 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if ($('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return
   if (e.key === 'Enter' && e.repeat) return e.preventDefault()
-  if (e.key >= '1' && e.key <= '6') put(e.key - 1)
+  if (e.key >= '1' && e.key <= '6') { e.target.closest('#how, #new')?.blur(); put(e.key - 1) } // back on the board: Enter must mean Check again
   else if (e.key === 'Backspace' && playing()) {
     const last = S.draft.findLastIndex(c => c !== null)
     if (last >= 0) clear(last, -1)
   }
-  else if (e.key === 'Enter' && playing() && !S.draft.includes(null) && !e.target.closest('#how, #new')) {
+  else if (e.key === 'Enter' && playing() && !S.draft.includes(null) && !e.target.closest('#how, #new, .win')) {
     e.preventDefault()
     check()
   }
 })
+document.addEventListener('touchstart', () => {}, { passive: true }) // without a touch listener iPhones do not show buttons as pressed
 let resized
 addEventListener('resize', () => { clearTimeout(resized); resized = setTimeout(remould, 120) })
 function remould() { moulded = {}; if (S.look === 'classic') { mouldBoard(); mouldFooter() } }
@@ -895,9 +918,11 @@ function openSetup() {
 }
 form.addEventListener('change', ({ target: el }) => {
   if (el === form.repeats) wants = el.checked
-  if (el.name === 'look' || el.name === 'lang') { S[el.name] = el.value; dress() }
+  if (el.name === 'look' || el.name === 'lang') { S[el.name] = el.value; dress(); say(hint()) }
   syncSetup()
 })
+// these two are already done, so Enter closes the panel and does not start a new game
+form.addEventListener('keydown', e => { if (e.key === 'Enter' && /^(look|lang)$/.test(e.target.name)) { e.preventDefault(); $('#setup').close() } })
 // click, not submit: a sandboxed frame may block form submission
 $('#setup .go').addEventListener('click', e => {
   e.preventDefault()
