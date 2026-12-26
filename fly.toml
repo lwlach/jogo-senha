@@ -1,4 +1,4 @@
-# App names are unique across all of Fly.io, so this one is only a suggestion
+# Live at https://jogo-senha.fly.dev. To update it: fly deploy
 app = "jogo-senha"
 primary_region = "gru" # São Paulo
 
