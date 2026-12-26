@@ -14,7 +14,7 @@ export default defineConfig({
       testMatch: 'browser.spec.ts',
       use: { viewport: { width, height }, ...(width < 768 && { isMobile: true, hasTouch: true, deviceScaleFactor: 2 }) },
     })),
-    { name: 'no browser', testMatch: 'build.spec.ts' },
+    { name: 'no browser', testMatch: ['rules.spec.ts', 'build.spec.ts'] },
     { name: 'saves', testMatch: 'saves.spec.ts', use: { viewport: { width: 390, height: 844 } } },
   ],
 })

@@ -1,47 +1,10 @@
+import { check, clear, emptyRow, playing, put, score, start, taken, target } from './game'
+import { S, nameOf, resume, save, t } from './state'
+import { TEXT } from './texts'
+
 // added by script so a slow font server cannot keep the page blank
 document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', onload: () => document.fonts.load('40px Caprasimo').then(() => { delete moulded.lid; if (S.look === 'classic') mouldBoard() }), href: 'https://fonts.googleapis.com/css2?family=Caprasimo&family=Outfit:wght@500;700&display=swap' }))
 const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => [...el.querySelectorAll(s)]
-const score = (code, guess) => {
-  const black = code.filter((c, i) => c === guess[i]).length
-  const both = [...new Set(code)].reduce((n, c) => n + Math.min(code.filter(x => x === c).length, guess.filter(x => x === c).length), 0)
-  return [black, both - black]
-}
-console.assert(score([0, 0, 1, 2], [0, 1, 0, 0]).join() === '1,2', 'score is wrong')
-
-// ---- words. A pair { house, classic } is for the look being worn
-const TEXT = {
-  en: {
-    setup: 'Setup', how: 'How to play', close: 'Close', look: 'Look', house: 'House', classic: 'Classic', lang: 'Language',
-    colours: 'Colours', holes: 'Positions', tries: 'Tries', repeats: 'Repeated colours', forced: 'Always on: more positions than colours',
-    who: 'Who hides the code', computer: 'Computer hides the code', friend: 'Friend sets the code', start: 'New game',
-    find: { house: 'Find who hides behind the curtains, in the right order. Say the code is', classic: 'Find the hidden colours, in the right order. Say the code is' },
-    attempt: 'and you try',
-    black: '<b>Black pin:</b> right colour, right place. Here, red, in the first position.',
-    white: '<b>White pin:</b> right colour, wrong place. Here, yellow and blue.',
-    never: 'Pins never say which position they mean. No colour repeats, in the code or in your tries, unless you turn that on in Setup.', got: 'Got it',
-    check: 'Check', hide: 'Hide', again: 'Play again', won: n => n === 1 ? 'Found in 1 try' : `Found in ${n} tries`, lost: 'Not this time. The\u00a0code\u00a0was',
-    tap: { house: n => `Who hides behind the curtains? Tap ${['four', 'five', 'six'][n - 4]} characters`, classic: () => 'Tap a colour' },
-    pick: { house: () => 'Friend’s turn: pick who hides, then tap Hide. No peeking!', classic: () => 'Friend, pick the code. No peeking!' }, passed: 'Hidden. Pass it over',
-    names: ['red', 'blue', 'yellow', 'green', 'pink', 'white', 'brown'], empty: 'empty', hidden: 'hidden',
-    pins: (b, w) => `${b} black, ${w} white`, code: 'Hidden code', row: n => `Row ${n}`, hole: n => `position ${n}`,
-  },
-  pt: {
-    setup: 'Ajustes', how: 'Como jogar', close: 'Fechar', look: 'Visual', house: 'Prédio', classic: 'Clássico', lang: 'Idioma',
-    colours: 'Cores', holes: 'Posições', tries: 'Tentativas', repeats: 'Cores repetidas', forced: 'Sempre ligado: mais posições que cores',
-    who: 'Quem esconde a senha', computer: 'Computador esconde a senha', friend: 'Amigo escolhe a senha', start: 'Novo jogo',
-    find: { house: 'Descubra quem está atrás das cortinas, na ordem certa. Digamos que a senha seja', classic: 'Descubra as cores escondidas, na ordem certa. Digamos que a senha seja' },
-    attempt: 'e você tente',
-    black: '<b>Pino preto:</b> cor certa, posição certa. Aqui, o vermelho, na primeira posição.',
-    white: '<b>Pino branco:</b> cor certa, posição errada. Aqui, o amarelo e o azul.',
-    never: 'Os pinos nunca dizem a que posição se referem. Nenhuma cor se repete, nem na senha nem nas tentativas, a não ser que você ligue isso nos Ajustes.', got: 'Entendi',
-    check: 'Testar', hide: 'Pronto', again: 'Jogar de novo', won: n => n === 1 ? 'Senha descoberta em 1 tentativa' : `Senha descoberta em ${n} tentativas`, lost: 'Não foi dessa vez. A\u00a0senha\u00a0era',
-    tap: { house: n => `Quem está atrás das cortinas? Toque em ${['quatro', 'cinco', 'seis'][n - 4]} personagens`, classic: () => 'Toque em uma cor' },
-    pick: { house: () => 'Vez do amigo: escolha quem se esconde e toque em Pronto. Sem espiar!', classic: () => 'Amigo, escolha a senha. Sem espiar!' }, passed: 'Senha escondida. Passe a vez',
-    names: ['vermelho', 'azul', 'amarelo', 'verde', 'rosa', 'branco', 'marrom'], empty: 'vazia', hidden: 'escondida',
-    pins: (b, w) => `${b} ${b === 1 ? 'preto' : 'pretos'}, ${w} ${w === 1 ? 'branco' : 'brancos'}`, code: 'Senha escondida', row: n => `Linha ${n}`, hole: n => `posição ${n}`,
-  },
-}
-
 // ---- the cast: light comes from the upper left, body = shade colour + lit ellipse + highlight
 const ink = '#2b0f1e'
 const mouth = (y, ok) => `<g class="ok">${ok}</g><path class="yay" fill="${ink}" d="M35 ${y - 4}q15 5 30 0-1 17-15 17T35 ${y - 4}Z"/><path class="boo" d="M39 ${y + 5}q11-10 22 0" fill="none" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`
@@ -207,7 +170,7 @@ function mouldBoard() {
   })
 }
 function mouldFooter() {
-  if (playing()) mould($('.tray'), IVORY, (m, s, at) => { for (const e of $$('.pick')) { const b = at(e); press(m, round(b, Math.min(b.w, b.h) * .95), -5 * s, 7 * s) } })
+  if (playing(S)) mould($('.tray'), IVORY, (m, s, at) => { for (const e of $$('.pick')) { const b = at(e); press(m, round(b, Math.min(b.w, b.h) * .95), -5 * s, 7 * s) } })
   else mould($('.end > span'), IVORY)
   mould($('.check, .again'), TOMATO)
 }
@@ -240,69 +203,41 @@ let photos
 const photograph = () => { photos ??= $('#css-classic').append(PEGS.map(([rgb, relief, symbol], i) => `.c${i}{background-image:${sprite(rgb, symbol, relief)}}`).join('')
   + `.pins .b::before{background-image:${sprite([34, 26, 26])}}.pins .w::before{background-image:${sprite([246, 243, 238])}}`) ?? true }
 
-// ---- state and rules, the same for both looks. phase: set (a friend picks the code), play, won, lost
-const S = { look: 'house', lang: /^pt/i.test(navigator.language) ? 'pt' : 'en', tries: 10, colours: 6, holes: 4, repeats: false, wants: false, friend: false, code: [], rows: [], draft: [], sel: -1, phase: 'play' }
-const t = key => { const v = TEXT[S.lang][key]; return v[S.look] ?? v }
-const nameOf = c => t('names')[c === 5 && S.look === 'classic' ? 6 : c]
-window.senha = { S, score, t, TEXT } // for the tests. It tells nothing new: the code is already in localStorage
-const rand = n => Math.floor(Math.random() * n)
-const blank = () => Array(S.holes).fill(null)
-const playing = () => S.phase === 'play' || S.phase === 'set'
-const target = () => S.draft[S.sel] === null ? S.sel : S.draft.indexOf(null)
+window.senha = { S, t, TEXT } // for the tests. It tells nothing new: the code is already in localStorage
 const say = text => { $('.sr[aria-live]').textContent = text }
 const sayHole = i => say(`${t('hole')(i + 1)}, ${S.draft[i] === null ? t('empty') : nameOf(S.draft[i])}`)
 
-function start(setup) {
-  Object.assign(S, setup, { rows: [], sel: -1 })
-  const bag = [...Array(S.colours).keys()]
-  S.code = S.friend ? [] : blank().map(() => S.repeats ? rand(S.colours) : bag.splice(rand(bag.length), 1)[0])
-  S.draft = blank()
-  S.phase = S.friend ? 'set' : 'play'
-  build()
+function begin(setup, draw = build) {
+  start(S, setup)
+  draw()
   say(`${t('start')}. ${hint()}`)
 }
-function put(c) {
-  const i = target()
-  if (!playing() || i < 0 || c >= S.colours || taken(c)) return
-  S.draft[i] = c
-  S.sel = -1
+function addColour(c) {
+  const i = put(S, c)
+  if (i < 0) return
   sayHole(i)
   paint()
-  if (target() < 0 && document.activeElement.matches('.win')) $('.check').focus({ preventScroll: true }) // Enter on a hole empties it, so move on
+  if (target(S) < 0 && document.activeElement.matches('.win')) $('.check').focus({ preventScroll: true }) // Enter on a hole empties it, so move on
 }
-const taken = c => !S.repeats && S.draft.includes(c) // for the friend's code and for every try
-function clear(i, sel) {
-  const had = S.draft[i] !== null
-  S.draft[i] = null
-  S.sel = sel
-  if (had) sayHole(i)
+function emptyHole(i, choose) {
+  if (clear(S, i, choose)) sayHole(i)
   paint()
 }
 let ended = -1e9
-function check() {
-  if (!playing() || S.draft.includes(null)) return
-  const guess = S.draft
-  S.draft = blank()
-  if (S.phase === 'set') {
-    S.code = guess
-    S.phase = 'play'
-    say(t('passed'))
-  } else {
-    S.rows.push(guess)
-    const [b, w] = score(S.code, guess)
-    if (b === S.holes) S.phase = 'won'
-    else if (S.rows.length === S.tries) S.phase = 'lost'
-    say(`${t('row')(S.rows.length)}: ${t('pins')(b, w)}. ${playing() ? '' : result()}${S.phase === 'lost' ? ' ' + codeNames() : ''}`)
-    if (!playing()) ended = performance.now()
-    if (S.phase === 'won') party()
-  }
+function endRow() {
+  const pins = check(S)
+  if (!pins) return
+  if (pins === 'hidden') say(t('passed'))
+  else say(`${t('row')(S.rows.length)}: ${t('pins')(...pins)}. ${playing(S) ? '' : result()}${S.phase === 'lost' ? ' ' + codeNames() : ''}`)
+  if (!playing(S)) ended = performance.now()
+  if (S.phase === 'won') party()
   paint()
 }
 const result = () => S.phase === 'lost' ? t('lost') : t('won')(S.rows.length)
 const codeNames = () => S.code.map(nameOf).join(', ')
 function hint() {
-  if (S.phase === 'set') return t('pick')()
-  if (!playing()) return ''
+  if (S.phase === 'set') return t('pick')
+  if (!playing(S)) return ''
   if (S.rows.length) return S.look === 'classic' ? t('pins')(...score(S.code, S.rows.at(-1))) : ''
   return S.draft.some(c => c !== null) ? '' : S.friend ? t('passed') : t('tap')(S.holes)
 }
@@ -324,11 +259,11 @@ const LOOKS = {
   },
 }
 const look = () => LOOKS[S.look]
-const pins = ([b, w]) => `<span class="pins" style="--c:${Math.ceil(S.holes / 2)}" role="img" aria-label="${t('pins')(b, w)}">${blank().map((_, i) => `<i style="--i:${i}" class="${i < b ? 'b' : i < b + w ? 'w' : ''}"></i>`).join('')}</span>`
+const pins = ([b, w]) => `<span class="pins" style="--c:${Math.ceil(S.holes / 2)}" role="img" aria-label="${t('pins')(b, w)}">${emptyRow(S).map((_, i) => `<i style="--i:${i}" class="${i < b ? 'b' : i < b + w ? 'w' : ''}"></i>`).join('')}</span>`
 const checkButton = () => `<button class="btn go check">${t(S.phase === 'set' ? 'hide' : 'check')}</button>`
 
 function dress() {
-  document.documentElement.lang = S.lang === 'pt' ? 'pt-BR' : 'en'
+  document.documentElement.lang = t('locale')
   $('meta[name=theme-color]').content = look().sky
   for (const id in LOOKS) $(`#css-${id}`).media = id === S.look ? 'all' : 'not all'
   if (S.look === 'classic') photograph()
@@ -338,7 +273,7 @@ function dress() {
   $$('.eg').forEach(el => { el.innerHTML = [...el.dataset.eg].map(c => `<span class="room" role="img" aria-label="${nameOf(c)}">${look().piece(+c)}</span>`).join('') + (el.dataset.pins ? `<span class="pins" style="--c:2" role="img" aria-label="${t('pins')(1, 2)}"><i class="b"></i><i class="w"></i><i class="w"></i><i></i></span>` : '') })
   build()
 }
-const floor = (cls, label, num) => `<section class="floor ${cls}" style="--z:${S.tries + 1 - num}" aria-label="${label}"><span class="num" aria-hidden="true">${num}</span>${blank().map((_, i) => `<button class="win" style="--i:${i}"><span class="room"></span></button>`).join('')}<div class="plate"></div></section>`
+const floor = (cls, label, num) => `<section class="floor ${cls}" style="--z:${S.tries + 1 - num}" aria-label="${label}"><span class="num" aria-hidden="true">${num}</span>${emptyRow(S).map((_, i) => `<button class="win" style="--i:${i}"><span class="room"></span></button>`).join('')}<div class="plate"></div></section>`
 function build() {
   document.body.style = `--n:${S.holes};--t:${S.tries};--k:${S.colours};--pc:${Math.ceil(S.holes / 2)}`
   $('main').className = S.look
@@ -350,16 +285,16 @@ function build() {
 const set = (el, key, html) => { if (el.dataset.key !== key) { el.dataset.key = key; el.innerHTML = html(); return true } }
 function paint() {
   const live = S.phase === 'set' ? 0 : S.phase === 'play' ? S.rows.length + 1 : -1, house = S.look === 'house'
-  const next = target(), had = document.activeElement !== document.body
+  const next = target(S), had = document.activeElement !== document.body
   document.body.dataset.phase = S.phase
-  document.body.style.setProperty('--at', S.rows.length - !playing())
+  document.body.style.setProperty('--at', S.rows.length - !playing(S))
   $('.sun').style.setProperty('--used', S.rows.length / S.tries)
   $$('.floor').forEach((f, k) => { // k 0 is the code, k 1.. are the tries
-    const on = k === live, seen = k ? S.rows[k - 1] : playing() ? null : S.code
-    const line = on ? S.draft : seen || blank()
+    const on = k === live, seen = k ? S.rows[k - 1] : playing(S) ? null : S.code
+    const line = on ? S.draft : seen || emptyRow(S)
     f.classList.toggle('now', on)
     f.classList.toggle('later', k > 0 && !on && !seen)
-    f.classList.toggle('open', !k && (on || !playing()))
+    f.classList.toggle('open', !k && (on || !playing(S)))
     if (!k) f.style.setProperty('--wait', on ? '0ms' : S.holes * 130 + 300 + 'ms')
     $$('.win', f).forEach((w, i) => {
       const c = line[i]
@@ -376,18 +311,19 @@ function paint() {
     const plate = on && house ? 'check' : !k ? 'corner' : seen ? 'pins' : 'empty' // the house has its Check button on the floor in play
     set($('.plate', f), plate, () => plate === 'check' ? checkButton() : k ? pins(seen ? score(S.code, seen) : [0, 0]) : look().corner)
   })
-  if (set($('footer'), !playing() ? S.phase : house ? 'tray' : 'tray ' + S.phase, () => playing()
+  if (set($('footer'), !playing(S) ? S.phase : house ? 'tray' : 'tray ' + S.phase, () => playing(S)
     ? `<div class="tray" style="--cols:${S.colours === 4 ? 2 : 3}">${CAST.slice(0, S.colours).map((_, c) => `<button class="pick" style="--i:${c}" data-c="${c}" aria-label="${nameOf(c)}">${look().piece(c)}<b aria-hidden="true">${c + 1}</b></button>`).join('')}</div>${house ? '' : checkButton()}`
     : `<div class="end"><span>${result()}${S.phase === 'lost' ? `<span class="was" role="img" aria-label="${codeNames()}">${S.code.map(c => `<span>${look().piece(c)}</span>`).join('')}</span>` : ''}</span><button class="btn go again">${t('again')}</button></div>`)) look().footer?.()
   const btn = $('.check')
   if (btn) btn.disabled = next >= 0
-  $$('.pick').forEach((p, c) => { p.ariaDisabled = taken(c) }) // not disabled: it would drop the keyboard's focus
+  $$('.pick').forEach((p, c) => { p.ariaDisabled = taken(S, c) }) // not disabled: it would drop the keyboard's focus
   note.textContent = hint()
   const at = document.activeElement
   if (had && (at === document.body || at.disabled)) $('.now .next, .check, .again').focus({ preventScroll: true }) // the button it was on is gone
-  try { localStorage.senha = JSON.stringify(S) } catch {}
+  save()
 }
 function party() {
+  const rand = n => Math.floor(Math.random() * n)
   const bits = Array.from({ length: 36 }, (_, i) => `<i style="left:${rand(100)}%;background:${CAST[i % 6].c[0]};--x:${rand(120) - 60}px;--a:${rand(1400) - 700}deg;animation-delay:${900 + rand(1400)}ms"></i>`).join('')
   document.body.insertAdjacentHTML('beforeend', `<div class="party" aria-hidden="true">${bits}</div>`)
   setTimeout(() => $('.party')?.remove(), 5200)
@@ -404,24 +340,24 @@ document.addEventListener('click', e => {
   if (!b) return
   if (e.detail) b.blur() // after a click or tap, Enter must mean Check, not this button again
   if (b.matches('.x, .x2')) return b.closest('dialog').close()
-  if (b.matches('.pick')) put(+b.dataset.c)
-  else if (b.matches('.win')) { const i = $$('.win', b.parentNode).indexOf(b); clear(i, i) }
-  else if (b.matches('.check')) check()
-  else if (b.matches('.again')) { if (performance.now() - ended > 900) start() } // it is still on its way in, and the board has it where Check was
+  if (b.matches('.pick')) addColour(+b.dataset.c)
+  else if (b.matches('.win')) { const i = $$('.win', b.parentNode).indexOf(b); emptyHole(i, true) }
+  else if (b.matches('.check')) endRow()
+  else if (b.matches('.again')) { if (performance.now() - ended > 900) begin() } // it is still on its way in, and the board has it where Check was
   else if (b.id === 'how') $('#help').showModal()
   else if (b.id === 'new') openSetup()
 })
 document.addEventListener('keydown', e => {
   if ($('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return
   if (e.key === 'Enter' && e.repeat) return e.preventDefault()
-  if (e.key >= '1' && e.key <= '6') { e.target.closest('#how, #new')?.blur(); put(e.key - 1) } // back on the board: Enter must mean Check again
-  else if (e.key === 'Backspace' && playing()) {
+  if (e.key >= '1' && e.key <= '6') { e.target.closest('#how, #new')?.blur(); addColour(e.key - 1) } // back on the board: Enter must mean Check again
+  else if (e.key === 'Backspace' && playing(S)) {
     const last = S.draft.findLastIndex(c => c !== null)
-    if (last >= 0) clear(last, -1)
+    if (last >= 0) emptyHole(last, false)
   }
-  else if (e.key === 'Enter' && playing() && !S.draft.includes(null) && !e.target.closest('#how, #new, .win')) {
+  else if (e.key === 'Enter' && playing(S) && !S.draft.includes(null) && !e.target.closest('#how, #new, .win')) {
     e.preventDefault()
-    check()
+    endRow()
   }
 })
 document.addEventListener('touchstart', () => {}, { passive: true }) // without a touch listener iPhones do not show buttons as pressed
@@ -463,7 +399,7 @@ form.addEventListener('keydown', e => { if (e.key === 'Enter' && /^(look|lang)$/
 $('#setup .go').addEventListener('click', e => {
   e.preventDefault()
   $('#setup').close()
-  start({ tries: +form.tries.value, colours: +form.colours.value, holes: +form.holes.value, repeats: form.repeats.checked, wants, friend: form.who.value === 'friend' })
+  begin({ tries: +form.tries.value, colours: +form.colours.value, holes: +form.holes.value, repeats: form.repeats.checked, wants, friend: form.who.value === 'friend' })
   if (e.detail) document.activeElement.blur()
   else $('.now .next').focus({ preventScroll: true })
 })
@@ -471,34 +407,8 @@ $('#setup .go').addEventListener('click', e => {
 // now and then somebody blinks
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => {
   const all = $$('.house .eyes, .tray .eyes')
-  all[rand(all.length)]?.animate([{ transform: 'none' }, { transform: 'scaleY(.08)' }, { transform: 'none' }], 200)
+  all[Math.floor(Math.random() * all.length)]?.animate([{ transform: 'none' }, { transform: 'scaleY(.08)' }, { transform: 'none' }], 200)
 }, 500)
 
 // ---- start-up
-const sound = s => { // a whole game: a real look and language, full rows, and only colours that exist
-  const colour = c => Number.isInteger(c) && c >= 0 && c < s.colours, row = r => r.length === s.holes && r.every(colour)
-  return Object.hasOwn(LOOKS, s.look) && Object.hasOwn(TEXT, s.lang) && ['set', 'play', 'won', 'lost'].includes(s.phase)
-    && s.rows.every(row) && s.draft.length === s.holes && s.draft.every(c => c === null || colour(c)) && (s.phase === 'set' || row(s.code))
-}
-function resume() {
-  let saved
-  try { saved = localStorage.senha } catch {}
-  if (!saved) return false
-  const fresh = { ...S }
-  try {
-    const s = { ...S, ...JSON.parse(saved) }
-    if (!sound(s)) throw Error('not a whole game')
-    Object.assign(S, s)
-    dress()
-    return true
-  } catch (e) { // the new game that follows takes its place, so keep a copy
-    console.error('The saved game could not be opened. A copy is in localStorage as senha-broken.', e)
-    try { localStorage['senha-broken'] = saved } catch {}
-    Object.assign(S, fresh)
-    return false
-  }
-}
-if (!resume()) {
-  start()
-  dress()
-}
+if (!resume(dress)) begin({}, dress)

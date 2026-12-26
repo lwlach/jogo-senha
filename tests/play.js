@@ -5,10 +5,6 @@ const key = (k, o = {}) => (document.activeElement || document.body).dispatchEve
 const setup = o => { $('#new').click(); for (const k in o) $(`#setup [name=${k}][value="${o[k]}"]`).click(); $('#setup .go').click() }
 const pick = (...g) => g.forEach(c => $$('.pick')[c].click())
 
-// scoring
-for (const [c, g, r] of [[[0, 0, 1, 2], [0, 1, 0, 0], '1,2'], [[0, 1, 2, 3], [3, 2, 1, 0], '0,4'], [[1, 1, 1, 1], [1, 1, 2, 2], '2,0'], [[0, 1, 2, 3], [4, 4, 5, 5], '0,0'], [[5, 5, 0, 0], [5, 0, 5, 0], '2,2']])
-  ok(senha.score(c, g).join() === r, 'score ' + c + ' / ' + g)
-
 // first visit is a playable default game in the browser's language
 ok(S.look === 'house' && S.lang === 'en', 'default look and language')
 ok(S.tries === 10 && S.colours === 6 && S.holes === 4 && !S.repeats && !$('dialog[open]'), 'defaults')
@@ -51,7 +47,6 @@ $('#setup .go').click(); ok(!S.repeats && S.colours === 4, 'started without repe
 pick(0, 0, 1, 1); ok(S.draft.join() === '0,1,,' && $('.check').disabled && $$('.pick').map(p => p.ariaDisabled).join() === 'true,true,false,false', 'a try cannot repeat a colour when the code does not')
 $('.pick').focus(); key('1'); ok(S.draft.join() === '0,1,,' && document.activeElement === $('.pick'), 'a used colour stays locked for the keyboard and keeps its focus')
 $$('.now .win')[0].click(); ok($('.pick').ariaDisabled === 'false', 'a colour taken out is free again')
-for (let i = 0; i < 50; i++) { setup({}); ok(new Set(S.code).size === 4 && Math.max(...S.code) < 4, 'unique code') }
 
 // friend, no repeats: a used colour is locked; hidden code is not in the page
 setup({ who: 'friend' }); ok(S.phase === 'set', 'set phase')
